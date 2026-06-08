@@ -264,7 +264,7 @@ function StatsBar() {
   const stats = [
     { value: 50, suffix: '+', label: 'Active Brothers' },
     { value: 100, suffix: '+', label: 'Events Held' },
-    { value: 3, suffix: '+', label: 'Years Strong' },
+    { value: 6, suffix: '+', label: 'Years Strong' },
     { value: 24, suffix: '/7', label: 'Brotherhood' },
   ]
 
@@ -313,14 +313,14 @@ function About() {
             </h2>
 
             <p className="text-slate-400 text-lg leading-relaxed mb-6">
-              Brethren HQ isn't just a name — it's a commitment. We're a tight-knit community
+              Brethren HQ isn't just a name, it's a commitment. We're a tight-knit community
               of brothers who show up for each other, push each other to grow, and celebrate
               every win together.
             </p>
 
             <p className="text-slate-400 text-lg leading-relaxed mb-8">
               Whether it's career moves, fitness goals, creative pursuits, or just having someone
-              to talk to — the brethren have your back. <span className="text-brand-300">Always.</span>
+              to talk to the brethren have your back. <span className="text-brand-300">Always.</span>
             </p>
 
             <div className="flex items-center gap-6">
@@ -335,7 +335,7 @@ function About() {
                 ))}
               </div>
               <span className="text-sm text-slate-400">
-                Join <span className="text-brand-300 font-semibold">50+</span> brothers
+                Meet the brothers
               </span>
             </div>
           </div>
