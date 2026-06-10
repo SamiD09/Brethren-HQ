@@ -101,7 +101,7 @@ export default function GitHubTab() {
           </p>
           <button onClick={async () => {
             try {
-              const res = await api.post('/github/connect/', { next: `${window.location.origin}/profile` });
+              const res = await api.post('/github/connect/', { next: `${window.location.origin}/brothers` });
               window.location.href = res.data.url;
             } catch (err) {
               console.error('Failed to connect GitHub', err);

@@ -110,7 +110,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
 
   const connectGitHub = async () => {
     try {
-      const res = await api.post('/github/connect/', { next: `${window.location.origin}/profile` });
+      const res = await api.post('/github/connect/', { next: `${window.location.origin}/brothers` });
       window.location.href = res.data.url;
     } catch {
       setError('Failed to initiate GitHub connection');
