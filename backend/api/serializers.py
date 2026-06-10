@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
+from allauth.socialaccount.models import SocialAccount
 from .models import Profile, Project
 
 
@@ -12,6 +13,8 @@ class UserSerializer(serializers.ModelSerializer):
 
 class ProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
+    github_connected = serializers.SerializerMethodField()
+    github_username = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
@@ -22,21 +25,36 @@ class ProfileSerializer(serializers.ModelSerializer):
             'twitter_url', 'twitter_public',
             'linkedin_url', 'linkedin_public',
             'is_public', 'show_projects', 'theme', 'notifications_enabled',
+            'github_connected', 'github_username',
             'created_at', 'updated_at',
         ]
         read_only_fields = ['slug', 'user', 'created_at', 'updated_at']
+
+    def get_github_connected(self, obj):
+        return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
+
+    def get_github_username(self, obj):
+        try:
+            account = SocialAccount.objects.get(user=obj.user, provider='github')
+            return account.extra_data.get('login', '')
+        except SocialAccount.DoesNotExist:
+            return ''
 
 
 class ProfilePublicSerializer(serializers.ModelSerializer):
     """Stripped-down profile for visitors - only includes public fields"""
     user = serializers.SerializerMethodField()
+    github_connected = serializers.SerializerMethodField()
+    github_username = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
         fields = [
             'id', 'user', 'avatar', 'display_name', 'bio', 'role', 'skills', 'slug',
             'github_url', 'portfolio_url', 'twitter_url', 'linkedin_url',
-            'is_public', 'show_projects', 'created_at',
+            'is_public', 'show_projects',
+            'github_connected', 'github_username',
+            'created_at',
         ]
 
     def get_user(self, obj):
@@ -60,15 +78,27 @@ class ProfilePublicSerializer(serializers.ModelSerializer):
             data.pop('linkedin_url', None)
         return data
 
+    def get_github_connected(self, obj):
+        return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
+
+    def get_github_username(self, obj):
+        try:
+            account = SocialAccount.objects.get(user=obj.user, provider='github')
+            return account.extra_data.get('login', '')
+        except SocialAccount.DoesNotExist:
+            return ''
+
 
 class ProfileListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for profile cards in list views"""
     user = serializers.SerializerMethodField()
+    github_connected = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
         fields = [
             'id', 'slug', 'avatar', 'display_name', 'bio', 'role', 'skills',
+            'github_connected',
         ]
 
     def get_user(self, obj):
@@ -78,6 +108,9 @@ class ProfileListSerializer(serializers.ModelSerializer):
             'first_name': obj.user.first_name,
             'last_name': obj.user.last_name,
         }
+
+    def get_github_connected(self, obj):
+        return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
 
 
 class ProjectListSerializer(serializers.ModelSerializer):

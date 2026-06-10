@@ -1,18 +1,28 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.contrib.auth.models import User
+from allauth.socialaccount.models import SocialAccount
 from .models import Profile
 
 
-@receiver(post_save, sender=User)
-def create_user_profile(sender, instance, created, **kwargs):
-    """Automatically create a Profile when a User is created"""
-    if created:
-        Profile.objects.create(user=instance)
+@receiver(post_save, sender=SocialAccount)
+def sync_github_to_profile(sender, instance, created, **kwargs):
+    if instance.provider != 'github':
+        return
+    extra = instance.extra_data or {}
+    user = instance.user
+    updated = False
 
+    if extra.get('email') and not user.email:
+        user.email = extra['email']
+        updated = True
+    if extra.get('login') and not user.first_name:
+        user.first_name = extra.get('name', '') or extra.get('login', '')
+        updated = True
+    if updated:
+        user.save(update_fields=['email', 'first_name'])
 
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    """Save the Profile when User is saved"""
-    if hasattr(instance, 'profile'):
-        instance.profile.save()
+    profile, _ = Profile.objects.get_or_create(user=user)
+    github_login = extra.get('login', '')
+    if github_login and not profile.github_url:
+        profile.github_url = f'https://github.com/{github_login}'
+        profile.save(update_fields=['github_url'])

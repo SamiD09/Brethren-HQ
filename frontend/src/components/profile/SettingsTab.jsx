@@ -1,13 +1,14 @@
 import { useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { Save, AlertTriangle, X, User, Link2, Shield, Settings, Skull, Plug } from 'lucide-react';
+import { Save, AlertTriangle, X, User, Link2, Shield, Settings, Skull, Plug, Key } from 'lucide-react';
 import api from '../../services/api';
 
 const sections = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'social', label: 'Social Links', icon: Link2 },
   { id: 'connectors', label: 'Connectors', icon: Plug },
+  { id: 'account', label: 'Account', icon: Key },
   { id: 'privacy', label: 'Privacy', icon: Shield },
   { id: 'preferences', label: 'Preferences', icon: Settings },
   { id: 'danger', label: 'Danger Zone', icon: AlertTriangle },
@@ -111,6 +112,97 @@ function ConnectorCard({ name, connected, desc, icon, onConnect, onDisconnect })
   );
 }
 
+function PasswordChangeForm() {
+  const [form, setForm] = useState({ old_password: '', new_password1: '', new_password2: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const handleChange = (e) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      await api.post('/auth/password/change/', form);
+      setSuccess('Password changed successfully!');
+      setForm({ old_password: '', new_password1: '', new_password2: '' });
+    } catch (err) {
+      const data = err.response?.data;
+      if (data) {
+        const msgs = Object.values(data).flat().join(' ');
+        setError(msgs || 'Failed to change password');
+      } else {
+        setError('Failed to change password');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl">{error}</div>}
+      {success && <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs p-3 rounded-xl">{success}</div>}
+      <input type="password" name="old_password" value={form.old_password} onChange={handleChange} required placeholder="Current password"
+        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
+      <input type="password" name="new_password1" value={form.new_password1} onChange={handleChange} required placeholder="New password"
+        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
+      <input type="password" name="new_password2" value={form.new_password2} onChange={handleChange} required placeholder="Confirm new password"
+        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
+      <button type="submit" disabled={saving}
+        className="px-5 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
+        {saving ? 'Updating...' : 'Update Password'}
+      </button>
+    </form>
+  );
+}
+
+function EmailChangeForm() {
+  const [email, setEmail] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      await api.patch('/auth/user/', { email });
+      setSuccess('Email updated successfully!');
+    } catch (err) {
+      const data = err.response?.data;
+      if (data) {
+        const msgs = Object.values(data).flat().join(' ');
+        setError(msgs || 'Failed to update email');
+      } else {
+        setError('Failed to update email');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl">{error}</div>}
+      {success && <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs p-3 rounded-xl">{success}</div>}
+      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="New email address"
+        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
+      <button type="submit" disabled={saving}
+        className="px-5 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
+        {saving ? 'Updating...' : 'Update Email'}
+      </button>
+    </form>
+  );
+}
+
 export default function SettingsTab() {
   const { profile, updateProfile, logout } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -199,7 +291,7 @@ export default function SettingsTab() {
   };
 
   return (
-    <form onSubmit={handleSave}>
+    <div>
       {error && (
         <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl mb-6">{error}</div>
       )}
@@ -370,6 +462,25 @@ export default function SettingsTab() {
             </section>
           )}
 
+          {/* Account Section */}
+          {activeSection === 'account' && (
+            <section>
+              <h3 className="text-lg font-bold text-white mb-4">Account</h3>
+              <div className="space-y-4">
+                {/* Change Password */}
+                <div className="glass rounded-2xl p-6">
+                  <h4 className="text-sm font-semibold text-white mb-4">Change Password</h4>
+                  <PasswordChangeForm />
+                </div>
+                {/* Change Email */}
+                <div className="glass rounded-2xl p-6">
+                  <h4 className="text-sm font-semibold text-white mb-4">Change Email</h4>
+                  <EmailChangeForm />
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Privacy Section */}
           {activeSection === 'privacy' && (
             <section>
@@ -433,16 +544,18 @@ export default function SettingsTab() {
             </section>
           )}
 
-          {/* Save Button - always visible */}
-          <div className="mt-6">
-            <button type="submit" disabled={saving}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-brand-600 to-purple-600 text-white font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
-              <Save className="w-4 h-4" />
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-          </div>
+          {/* Save Button - always visible (not shown on Account section) */}
+          {activeSection !== 'account' && (
+            <div className="mt-6">
+              <button type="button" onClick={handleSave} disabled={saving}
+                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-brand-600 to-purple-600 text-white font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
+                <Save className="w-4 h-4" />
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
-    </form>
+    </div>
   );
 }

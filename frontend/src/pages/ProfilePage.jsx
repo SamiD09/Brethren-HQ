@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext } from 'react';
 import { useParams } from 'react-router-dom';
-import { User as UserIcon, Calendar, ExternalLink, ArrowLeft, Briefcase } from 'lucide-react';
+import { User as UserIcon, Calendar, ExternalLink, ArrowLeft, Briefcase, GitBranch, CheckCircle2 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import api from '../services/api';
 import TabNavigation from '../components/profile/TabNavigation';
@@ -156,6 +156,13 @@ export default function ProfilePage() {
                 <Calendar className="w-3.5 h-3.5" />
                 Joined {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               </div>
+              {profile.github_connected && (
+                <span className="flex items-center gap-1.5 text-xs text-green-400 bg-green-500/10 px-2.5 py-1 rounded-full">
+                  <CheckCircle2 className="w-3 h-3" />
+                  GitHub synced
+                  {profile.github_username && ` @${profile.github_username}`}
+                </span>
+              )}
               <SocialLink url={profile.github_url} label="GitHub" />
               <SocialLink url={profile.portfolio_url} label="Portfolio" />
               <SocialLink url={profile.twitter_url} label="Twitter" />

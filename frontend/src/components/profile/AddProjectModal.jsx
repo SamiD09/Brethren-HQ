@@ -71,23 +71,6 @@ export default function AddProjectModal({ onClose, onCreated }) {
     }
   };
 
-  const handleRepoSelect = (e) => {
-    const repo = repos.find((r) => r.id === parseInt(e.target.value));
-    if (repo) {
-      setForm((prev) => ({
-        ...prev,
-        source: 'github',
-        project_type: 'github',
-        title: repo.name,
-        repo_name: repo.name,
-        repo_url: repo.html_url,
-        repo_id: repo.id,
-        description: prev.description || repo.description || '',
-      }));
-      setSourceType('github');
-    }
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -211,18 +194,49 @@ export default function AddProjectModal({ onClose, onCreated }) {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1.5">Select a repository</label>
-                  <select
-                    onChange={handleRepoSelect}
-                    className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm"
-                    defaultValue=""
-                  >
-                    <option value="" disabled>Select a repository...</option>
-                    {repos.map((repo) => (
-                      <option key={repo.id} value={repo.id}>{repo.full_name}</option>
-                    ))}
-                  </select>
-                  <div className="mt-3 flex flex-col items-center gap-2">
+                  <label className="block text-sm font-medium text-slate-300 mb-3">Select a repository</label>
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    {repos.length === 0 ? (
+                      <p className="text-sm text-slate-500 text-center py-4">No repositories found.</p>
+                    ) : (
+                      repos.map((repo) => (
+                        <button
+                          key={repo.id}
+                          type="button"
+                          onClick={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              source: 'github',
+                              project_type: 'github',
+                              title: repo.name,
+                              repo_name: repo.name,
+                              repo_url: repo.html_url,
+                              repo_id: repo.id,
+                              description: prev.description || repo.description || '',
+                            }));
+                          }}
+                          className={`w-full text-left p-3 rounded-xl border transition-all ${
+                            form.repo_id === repo.id
+                              ? 'border-brand-500/40 bg-brand-500/10'
+                              : 'border-white/5 bg-surface-900 hover:border-white/10'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-medium text-white truncate">{repo.full_name}</span>
+                            {repo.language && (
+                              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-800 text-slate-400">
+                                {repo.language}
+                              </span>
+                            )}
+                          </div>
+                          {repo.description && (
+                            <p className="text-xs text-slate-500 mt-1 line-clamp-1">{repo.description}</p>
+                          )}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                  <div className="mt-4 flex flex-col items-center gap-2">
                     <button onClick={() => { resetForm('github'); setShowManualForm(true); }}
                       className="text-xs text-slate-500 hover:text-slate-300 transition-colors">
                       Or enter details manually
