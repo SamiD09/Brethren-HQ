@@ -58,7 +58,7 @@ export default function ProjectsPage() {
       </div>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {projects.length === 0 ? (
+        {!Array.isArray(projects) || projects.length === 0 ? (
           <div className="col-span-full py-12 text-center text-slate-500">
             No projects found. Be the first to add one!
           </div>
