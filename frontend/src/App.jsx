@@ -1,13 +1,22 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useContext } from 'react';
+import { useContext, lazy, Suspense } from 'react';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
-import ProjectsPage from './pages/ProjectsPage';
-import ProfilePage from './pages/ProfilePage';
-import BrothersPage from './pages/BrothersPage';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+
+const BrothersPage = lazy(() => import('./pages/BrothersPage'));
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+
+function PageFallback() {
+  return (
+    <div className="min-h-[70vh] flex items-center justify-center">
+      <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useContext(AuthContext);
@@ -39,43 +48,45 @@ export default function App() {
   return (
     <AuthProvider>
       <Router>
-        <Routes>
-          {/* Login - Public */}
-          <Route path="/login" element={<LoginPage />} />
-          
-          {/* Home - Public */}
-          <Route path="/" element={
-            <Layout>
-              <HomePage />
-            </Layout>
-          } />
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            {/* Login - Public */}
+            <Route path="/login" element={<LoginPage />} />
 
-          {/* Protected Routes - SPECIFIC ROUTES BEFORE DYNAMIC ROUTES! */}
+            {/* Home - Public */}
+            <Route path="/" element={
+              <Layout>
+                <HomePage />
+              </Layout>
+            } />
 
-          {/* Profile Edit - redirects to own profile */}
-          <Route path="/profile/edit" element={<ProfileEditRedirect />} />
+            {/* Protected Routes - SPECIFIC ROUTES BEFORE DYNAMIC ROUTES! */}
 
-          {/* View All Brothers - Public */}
-          <Route path="/brothers" element={
-            <Layout>
-              <BrothersPage />
-            </Layout>
-          } />
+            {/* Profile Edit - redirects to own profile */}
+            <Route path="/profile/edit" element={<ProfileEditRedirect />} />
 
-          {/* View All Projects - Public */}
-          <Route path="/projects" element={
-            <Layout>
-              <ProjectsPage />
-            </Layout>
-          } />
+            {/* View All Brothers - Public */}
+            <Route path="/brothers" element={
+              <Layout>
+                <BrothersPage />
+              </Layout>
+            } />
 
-          {/* View Single Profile - Public */}
-          <Route path="/profile/:username" element={
-            <Layout>
-              <ProfilePage />
-            </Layout>
-          } />
-        </Routes>
+            {/* View All Projects - Public */}
+            <Route path="/projects" element={
+              <Layout>
+                <ProjectsPage />
+              </Layout>
+            } />
+
+            {/* View Single Profile - Public */}
+            <Route path="/profile/:username" element={
+              <Layout>
+                <ProfilePage />
+              </Layout>
+            } />
+          </Routes>
+        </Suspense>
       </Router>
     </AuthProvider>
   );

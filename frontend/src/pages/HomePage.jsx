@@ -145,11 +145,6 @@ function Hero() {
           </a>
         </div>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-fade-in delay-700" style={{ opacity: 0 }}>
-          <span className="text-xs text-slate-500 uppercase tracking-widest">Scroll</span>
-          <ChevronDown className="w-5 h-5 text-slate-500 animate-bounce" />
-        </div>
       </div>
     </section>
   )
@@ -373,6 +368,18 @@ function Values() {
         </div>
       </div>
     </section>
+  )
+}
+
+/* ============================================
+   SCROLL INDICATOR
+   ============================================ */
+function ScrollIndicator() {
+  return (
+    <div className="flex flex-col items-center gap-2 py-8 animate-fade-in">
+      <span className="text-xs text-slate-500 uppercase tracking-widest">Scroll</span>
+      <ChevronDown className="w-5 h-5 text-slate-500 animate-bounce" />
+    </div>
   )
 }
 
@@ -632,6 +639,7 @@ export default function HomePage() {
       <StatsBar />
       <About />
       <Values />
+      <ScrollIndicator />
       <Community />
       <Events />
       <JoinCTA />

@@ -61,6 +61,43 @@ class ProfilePublicSerializer(serializers.ModelSerializer):
         return data
 
 
+class ProfileListSerializer(serializers.ModelSerializer):
+    """Lightweight serializer for profile cards in list views"""
+    user = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Profile
+        fields = [
+            'id', 'slug', 'avatar', 'display_name', 'bio', 'role', 'skills',
+        ]
+
+    def get_user(self, obj):
+        return {
+            'id': obj.user.id,
+            'username': obj.user.username,
+            'first_name': obj.user.first_name,
+            'last_name': obj.user.last_name,
+        }
+
+
+class ProjectListSerializer(serializers.ModelSerializer):
+    """Lightweight serializer for project cards in list views"""
+    owner = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Project
+        fields = [
+            'id', 'title', 'description', 'repo_name', 'repo_url',
+            'source', 'project_type', 'og_image_url', 'demo_url',
+        ]
+
+    def get_owner(self, obj):
+        return {
+            'id': obj.owner.id,
+            'username': obj.owner.username,
+        }
+
+
 class ProjectSerializer(serializers.ModelSerializer):
     owner = UserSerializer(read_only=True)
 

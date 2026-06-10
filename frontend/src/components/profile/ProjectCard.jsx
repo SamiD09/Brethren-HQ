@@ -26,6 +26,7 @@ export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
           <img
             src={project.og_image_url}
             alt={project.title || project.repo_name}
+            loading="lazy"
             className="w-full h-full object-cover"
           />
         ) : (

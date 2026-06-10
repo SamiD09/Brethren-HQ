@@ -14,12 +14,15 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 from allauth.socialaccount.models import SocialAccount
 from .models import Profile, Project
-from .serializers import ProfileSerializer, ProfilePublicSerializer, ProjectSerializer
+from .serializers import (
+    ProfileSerializer, ProfilePublicSerializer, ProfileListSerializer,
+    ProjectSerializer, ProjectListSerializer,
+)
 from .permissions import IsOwnerOrReadOnly, IsProfileOwnerOrReadOnly
 
 
 class StandardPagination(PageNumberPagination):
-    page_size = 10
+    page_size = 20
     page_size_query_param = 'page_size'
     max_page_size = 100
 
@@ -52,6 +55,8 @@ class ProfileViewSet(viewsets.ModelViewSet):
         return [IsAuthenticated(), IsProfileOwnerOrReadOnly()]
 
     def get_serializer_class(self):
+        if self.action == 'list':
+            return ProfileListSerializer
         if not self.request.user.is_authenticated:
             return ProfilePublicSerializer
         slug = self.kwargs.get(self.lookup_url_kwarg)
@@ -105,8 +110,13 @@ class ProjectViewSet(viewsets.ModelViewSet):
     ordering_fields = ['created_at', 'title', 'owner']
     ordering = ['-created_at']
 
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return ProjectListSerializer
+        return ProjectSerializer
+
     def get_permissions(self):
-        if self.action in ['list', 'retrieve']:
+        if self.action in ['list', 'retrieve', 'by_username']:
             return [AllowAny()]
         return [IsAuthenticated(), IsOwnerOrReadOnly()]
 

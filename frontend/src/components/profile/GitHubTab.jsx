@@ -58,6 +58,7 @@ export default function GitHubTab() {
               <img
                 src={status.github_avatar}
                 alt={status.github_username}
+                loading="lazy"
                 className="w-16 h-16 rounded-full"
               />
             ) : (

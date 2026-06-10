@@ -112,7 +112,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
           {project.og_image_url && (
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">Current Preview</label>
-              <img src={project.og_image_url} alt="Preview" className="w-full aspect-video object-cover rounded-xl" />
+              <img src={project.og_image_url} alt="Preview" loading="lazy" className="w-full aspect-video object-cover rounded-xl" />
             </div>
           )}
 

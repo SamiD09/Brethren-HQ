@@ -1,30 +1,46 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { User as UserIcon, ArrowRight } from 'lucide-react';
+import { User as UserIcon, ArrowRight, Loader2 } from 'lucide-react';
 import api from '../services/api';
 
 export default function BrothersPage() {
   const [profiles, setProfiles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
 
   useEffect(() => {
-    const fetchProfiles = async () => {
-      try {
-        const res = await api.get('/profiles/');
-        setProfiles(res.data.results || res.data);
-      } catch (err) {
-        console.error('Failed to fetch profiles', err);
-        setError('Failed to load brothers');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchProfiles();
+    fetchPage(1, true);
   }, []);
 
-  // Filter profiles based on search term
+  const fetchPage = async (pageNum, replace = false) => {
+    if (replace) {
+      setLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
+    try {
+      const res = await api.get(`/profiles/?page=${pageNum}`);
+      const data = res.data.results || [];
+      if (replace) {
+        setProfiles(data);
+      } else {
+        setProfiles(prev => [...prev, ...data]);
+      }
+      setPage(pageNum);
+      setHasNext(!!res.data.next);
+    } catch (err) {
+      console.error('Failed to fetch profiles', err);
+      setError('Failed to load brothers');
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
   const filteredProfiles = (Array.isArray(profiles) ? profiles : []).filter(profile =>
     profile.user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
     profile.user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -35,8 +51,9 @@ export default function BrothersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center text-slate-400">
-        Loading brothers...
+      <div className="min-h-[70vh] flex flex-col items-center justify-center text-slate-400 gap-4">
+        <Loader2 className="w-6 h-6 animate-spin" />
+        <span>Loading brothers...</span>
       </div>
     );
   }
@@ -81,62 +98,81 @@ export default function BrothersPage() {
           </p>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProfiles.map((profile) => (
-            <Link
-              key={profile.id}
-              to={`/profile/${profile.slug}`}
-              className="group glass rounded-2xl p-6 transition-all duration-300 hover:bg-white/5 hover:border-brand-500/20 cursor-pointer card-hover"
-            >
-              {/* Avatar */}
-              <div className="mb-4 flex justify-center">
-                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 p-1">
-                  <div className="w-full h-full rounded-full bg-surface-900 flex items-center justify-center overflow-hidden">
-                    {profile.avatar ? (
-                      <img
-                        src={profile.avatar}
-                        alt={profile.user.username}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <UserIcon className="w-8 h-8 text-slate-500" />
-                    )}
+        <>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProfiles.map((profile) => (
+              <Link
+                key={profile.id}
+                to={`/profile/${profile.slug}`}
+                className="group glass rounded-2xl p-6 transition-all duration-300 hover:bg-white/5 hover:border-brand-500/20 cursor-pointer card-hover"
+              >
+                {/* Avatar */}
+                <div className="mb-4 flex justify-center">
+                  <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 p-1">
+                    <div className="w-full h-full rounded-full bg-surface-900 flex items-center justify-center overflow-hidden">
+                      {profile.avatar ? (
+                        <img
+                          src={profile.avatar}
+                          alt={profile.user.username}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <UserIcon className="w-8 h-8 text-slate-500" />
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Info */}
-              <div className="text-center mb-4">
-                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-white">
-                  {profile.display_name || profile.user.first_name || profile.user.username}
-                  {!profile.display_name && profile.user.last_name && ` ${profile.user.last_name}`}
-                </h3>
-                <p className="text-sm text-brand-400 mb-3">@{profile.user.username}</p>
-              </div>
+                {/* Info */}
+                <div className="text-center mb-4">
+                  <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-white">
+                    {profile.display_name || profile.user.first_name || profile.user.username}
+                    {!profile.display_name && profile.user.last_name && ` ${profile.user.last_name}`}
+                  </h3>
+                  <p className="text-sm text-brand-400 mb-3">@{profile.user.username}</p>
+                </div>
 
-              {/* Bio Preview */}
-              {profile.bio && (
-                <p className="text-slate-400 text-sm line-clamp-2 mb-4 text-center">
-                  {profile.bio}
-                </p>
-              )}
+                {/* Bio Preview */}
+                {profile.bio && (
+                  <p className="text-slate-400 text-sm line-clamp-2 mb-4 text-center">
+                    {profile.bio}
+                  </p>
+                )}
 
-              {/* View Profile Button */}
-              <div className="flex items-center justify-center gap-2 text-brand-400 group-hover:text-brand-300 transition-colors pt-4 border-t border-white/5">
-                <span className="text-sm font-medium">View Profile</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
-          ))}
-        </div>
+                {/* View Profile Button */}
+                <div className="flex items-center justify-center gap-2 text-brand-400 group-hover:text-brand-300 transition-colors pt-4 border-t border-white/5">
+                  <span className="text-sm font-medium">View Profile</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Load More */}
+          {hasNext && (
+            <div className="mt-12 text-center">
+              <button
+                onClick={() => fetchPage(page + 1, false)}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loadingMore ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Loading...</>
+                ) : (
+                  'Load More'
+                )}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* Stats */}
       <div className="mt-16 pt-12 border-t border-white/5">
         <div className="text-center">
           <p className="text-slate-400">
-            Showing <span className="text-white font-semibold">{filteredProfiles.length}</span> of{' '}
-            <span className="text-white font-semibold">{profiles.length}</span> brothers
+            Showing <span className="text-white font-semibold">{filteredProfiles.length}</span> brother{filteredProfiles.length !== 1 ? 's' : ''}
           </p>
         </div>
       </div>
