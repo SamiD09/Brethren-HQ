@@ -243,7 +243,7 @@ SOCIALACCOUNT_PROVIDERS = {
             'client_secret': os.environ.get('GITHUB_CLIENT_SECRET', ''),
             'key': '',
         },
-        'SCOPE': ['user:email', 'read:user'],
+        'SCOPE': ['user:email', 'read:user', 'public_repo'],
     }
 }
 SOCIALACCOUNT_STORE_TOKENS = True

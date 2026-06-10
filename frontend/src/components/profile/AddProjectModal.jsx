@@ -60,11 +60,15 @@ export default function AddProjectModal({ onClose, onCreated }) {
       setChecking(true);
       api.get('/github/status/')
         .then((res) => {
-          if (res.data.connected) {
-            setGithubConnected(true);
-            return api.get('/github/repos/').then((r) => setRepos(r.data));
+          if (!res.data.connected) {
+            setGithubConnected(false);
+            return;
           }
-          setGithubConnected(false);
+          setGithubConnected(true);
+          return api.get('/github/repos/').then((r) => setRepos(r.data)).catch((err) => {
+            const msg = err.response?.data?.detail || 'Failed to load repositories';
+            setError(msg);
+          });
         })
         .catch(() => setGithubConnected(false))
         .finally(() => setChecking(false));

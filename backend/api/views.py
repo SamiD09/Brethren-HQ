@@ -243,9 +243,14 @@ class GitHubReposView(generics.GenericAPIView):
                 'https://api.github.com/user/repos?per_page=100&sort=updated',
                 headers=headers
             )
+            if response.status_code == 403:
+                return Response(
+                    {'detail': 'GitHub token is missing required scope (public_repo). Reconnect GitHub to update permissions.'},
+                    status=403
+                )
             if response.status_code != 200:
                 return Response(
-                    {'detail': 'Failed to fetch GitHub repos'},
+                    {'detail': f'GitHub API error: {response.status_code}'},
                     status=response.status_code
                 )
 
