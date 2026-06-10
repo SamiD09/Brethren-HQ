@@ -88,7 +88,20 @@ TEMPLATES = [
 WSGI_APPLICATION = 'core.wsgi.application'
 
 # === DATABASE ===
-DATABASE_URL = os.environ.get('DATABASE_URL')
+DATABASE_URL = (
+    os.environ.get('DATABASE_URL')
+    or os.environ.get('POSTGRES_URL')
+    or os.environ.get('POSTGRES_URL_NON_POOLING')
+)
+if not DATABASE_URL:
+    # Fallback: construct from individual Neon params
+    pg_user = os.environ.get('PGUSER') or os.environ.get('POSTGRES_USER')
+    pg_pass = os.environ.get('PGPASSWORD') or os.environ.get('POSTGRES_PASSWORD')
+    pg_host = os.environ.get('PGHOST') or os.environ.get('POSTGRES_HOST')
+    pg_db = os.environ.get('PGDATABASE') or os.environ.get('POSTGRES_DATABASE')
+    if pg_user and pg_pass and pg_host and pg_db:
+        DATABASE_URL = f'postgresql://{pg_user}:{pg_pass}@{pg_host}/{pg_db}?sslmode=require'
+
 if not DATABASE_URL:
     raise ImproperlyConfigured(
         'DATABASE_URL environment variable is required. '
