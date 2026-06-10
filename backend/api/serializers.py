@@ -99,6 +99,7 @@ class ProfileListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'slug', 'avatar', 'display_name', 'bio', 'role', 'skills',
             'github_connected',
+            'user',
         ]
 
     def get_user(self, obj):
