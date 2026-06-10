@@ -265,7 +265,10 @@ class GitHubOAuthConnectView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        django_login(request, request.user)
+        django_login(
+            request, request.user,
+            backend='django.contrib.auth.backends.ModelBackend'
+        )
 
         frontend_url = settings.FRONTEND_URL
         next_url = request.data.get('next', f'{frontend_url}/profile')
