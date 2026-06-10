@@ -25,7 +25,7 @@ export default function BrothersPage() {
   }, []);
 
   // Filter profiles based on search term
-  const filteredProfiles = profiles.filter(profile =>
+  const filteredProfiles = (Array.isArray(profiles) ? profiles : []).filter(profile =>
     profile.user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
     profile.user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     profile.user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||

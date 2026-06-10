@@ -27,7 +27,7 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
     fetchProjects();
   }, [profileUsername]);
 
-  const filteredProjects = projects.filter((p) => {
+  const filteredProjects = (Array.isArray(projects) ? projects : []).filter((p) => {
     if (filter === 'all') return true;
     if (filter === 'public') return p.is_public;
     if (filter === 'private') return !p.is_public;
