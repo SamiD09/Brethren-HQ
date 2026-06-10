@@ -122,9 +122,8 @@ USE_TZ = True
 # === STATIC & MEDIA FILES ===
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [
-    BASE_DIR.parent / 'frontend' / 'dist',
-]
+frontend_dist = BASE_DIR.parent / 'frontend' / 'dist'
+STATICFILES_DIRS = [frontend_dist] if frontend_dist.exists() else []
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 MEDIA_URL = '/media/'
