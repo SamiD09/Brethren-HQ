@@ -17,6 +17,7 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "backend/core/wsgi.py" },
+    { "src": "/accounts/(.*)", "dest": "backend/core/wsgi.py" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
