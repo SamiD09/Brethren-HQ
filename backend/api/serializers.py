@@ -122,6 +122,7 @@ class ProjectListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'description', 'repo_name', 'repo_url',
             'source', 'project_type', 'og_image_url', 'demo_url',
+            'owner',
         ]
 
     def get_owner(self, obj):

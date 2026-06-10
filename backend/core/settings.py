@@ -240,8 +240,9 @@ SOCIALACCOUNT_PROVIDERS = {
     'github': {
         'APP': {
             'client_id': os.environ.get('GITHUB_CLIENT_ID', ''),
-            'client_secret': os.environ.get('GITHUB_CLIENT_SECRET', ''),
+            'secret': os.environ.get('GITHUB_CLIENT_SECRET', ''),
             'key': '',
+            'name': 'GitHub',
         },
         'SCOPE': ['user:email', 'read:user', 'public_repo'],
     }
