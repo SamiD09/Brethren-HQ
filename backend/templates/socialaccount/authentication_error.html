@@ -8,5 +8,16 @@
     We encountered an error while trying to connect your account.
     Please try again or contact support if the issue persists.
   </p>
+  {% if auth_error.code %}
+    <p style="color:#94a3b8;font-size:0.8rem;margin-top:0.5rem">Code: {{ auth_error.code }}</p>
+  {% endif %}
+  {% if auth_error.exception %}
+    <p style="color:#f87171;font-size:0.85rem;background:rgba(255,255,255,0.05);padding:0.75rem;border-radius:0.5rem;word-break:break-word;margin-top:0.5rem">
+      {{ auth_error.exception }}
+    </p>
+  {% endif %}
+  {% if auth_error.provider %}
+    <p style="color:#64748b;font-size:0.75rem;margin-top:0.5rem">Provider: {{ auth_error.provider }}</p>
+  {% endif %}
   <a href="/profile">Back to Profile</a>
 {% endblock %}
