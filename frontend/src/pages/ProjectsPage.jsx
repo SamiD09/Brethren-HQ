@@ -1,0 +1,110 @@
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, GitBranch, Code2, Globe } from 'lucide-react';
+import api from '../services/api';
+
+const badgeMap = {
+  github: 'text-brand-400 bg-brand-500/10',
+  figma: 'text-purple-400 bg-purple-500/10',
+  web: 'text-sky-400 bg-sky-500/10',
+  mobile: 'text-emerald-400 bg-emerald-500/10',
+  api: 'text-amber-400 bg-amber-500/10',
+  cli: 'text-slate-400 bg-slate-500/10',
+  design: 'text-pink-400 bg-pink-500/10',
+  docs: 'text-cyan-400 bg-cyan-500/10',
+  other: 'text-slate-400 bg-slate-500/10',
+};
+const badgeLabel = {
+  github: 'GitHub', figma: 'Figma', web: 'Web App',
+  mobile: 'Mobile App', api: 'API / Library', cli: 'CLI Tool',
+  design: 'Design / UI', docs: 'Documentation', other: 'Other',
+};
+
+export default function ProjectsPage() {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const res = await api.get('/projects/');
+        setProjects(res.data.results || res.data);
+      } catch (err) {
+        console.error('Failed to fetch projects', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProjects();
+  }, []);
+
+  if (loading) {
+    return <div className="min-h-[70vh] flex items-center justify-center text-slate-400">Loading projects...</div>;
+  }
+
+  return (
+    <div className="py-24 md:py-32 max-w-7xl mx-auto px-6 sm:px-8 lg:px-16">
+      <div className="mb-16">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 text-brand-400 text-xs font-semibold uppercase tracking-wider mb-6">
+          <Code2 className="w-3.5 h-3.5" />
+          The Workshop
+        </div>
+        <h1 className="font-[family-name:var(--font-display)] text-4xl md:text-5xl font-bold text-white mb-4">
+          Brotherhood <span className="gradient-text">Projects</span>
+        </h1>
+        <p className="text-slate-400 text-lg max-w-2xl">
+          See what the brethren are building. From side hustles to open-source tools.
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {projects.length === 0 ? (
+          <div className="col-span-full py-12 text-center text-slate-500">
+            No projects found. Be the first to add one!
+          </div>
+        ) : (
+          projects.map((project) => (
+            <div key={project.id} className="glass rounded-2xl overflow-hidden card-hover">
+              {/* Preview Image */}
+              <div className="aspect-video bg-surface-800 flex items-center justify-center overflow-hidden">
+                {project.og_image_url ? (
+                  <img src={project.og_image_url} alt={project.title || project.repo_name} className="w-full h-full object-cover" />
+                ) : (
+                  <Globe className="w-10 h-10 text-slate-600" />
+                )}
+              </div>
+
+              <div className="p-6">
+                <div className="flex items-start justify-between gap-2 mb-1">
+                  <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-white truncate">
+                    {project.title || project.repo_name || 'Untitled'}
+                  </h3>
+                  {project.project_type && (
+                    <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeMap[project.project_type] || badgeMap.other}`}>
+                      {badgeLabel[project.project_type] || project.project_type}
+                    </span>
+                  )}
+                </div>
+                <Link to={`/profile/${project.owner.username}`} className="text-sm text-brand-300 hover:text-brand-200 transition-colors mb-3 block">by {project.owner.username}</Link>
+                <p className="text-slate-400 text-sm flex-1 mb-6 line-clamp-2">{project.description}</p>
+
+                <div className="flex items-center gap-4 pt-4 border-t border-white/5">
+                  {project.repo_url && (
+                    <a href={project.repo_url} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 text-sm">
+                      <GitBranch className="w-4 h-4" /> Code
+                    </a>
+                  )}
+                  {project.demo_url && (
+                    <a href={project.demo_url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1.5 text-sm">
+                      <ExternalLink className="w-4 h-4" /> Live Demo
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

@@ -65,107 +65,7 @@ function AnimatedCounter({ end, duration = 2000, suffix = '' }) {
   return <span ref={ref}>{count}{suffix}</span>
 }
 
-/* ============================================
-   NAVBAR
-   ============================================ */
-function Navbar() {
-  const [scrolled, setScrolled] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
 
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50)
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const links = [
-    { label: 'About', href: '#about' },
-    { label: 'Values', href: '#values' },
-    { label: 'Community', href: '#community' },
-    { label: 'Events', href: '#events' },
-  ]
-
-  return (
-    <nav
-      id="navbar"
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled
-          ? 'glass-strong shadow-2xl shadow-brand-950/50 py-3'
-          : 'bg-transparent py-5'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-16 flex items-center justify-between">
-        {/* Logo */}
-        <a href="#hero" className="flex items-center gap-3 group">
-          <div className="relative">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-500 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-              <Crown className="w-5 h-5 text-white" />
-            </div>
-            <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-brand-500 to-purple-500 blur-lg opacity-40 group-hover:opacity-60 transition-opacity" />
-          </div>
-          <span className="font-[family-name:var(--font-display)] font-bold text-xl text-white tracking-tight">
-            Brethren <span className="gradient-text">HQ</span>
-          </span>
-        </a>
-
-        {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-1">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white rounded-lg hover:bg-white/5 transition-all duration-300"
-            >
-              {link.label}
-            </a>
-          ))}
-          <a
-            href="#join"
-            className="ml-4 px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-purple-600 rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all duration-300 hover:shadow-lg hover:shadow-brand-500/25 hover:scale-105"
-          >
-            Join Us
-          </a>
-        </div>
-
-        {/* Mobile Toggle */}
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="md:hidden p-2 text-slate-300 hover:text-white transition-colors"
-          aria-label="Toggle navigation menu"
-        >
-          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </div>
-
-      {/* Mobile Menu */}
-      <div
-        className={`md:hidden overflow-hidden transition-all duration-500 ${
-          mobileOpen ? 'max-h-80 opacity-100' : 'max-h-0 opacity-0'
-        }`}
-      >
-        <div className="px-6 pb-6 pt-2 space-y-1 glass-strong mt-2 mx-6 sm:mx-8 rounded-2xl">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              onClick={() => setMobileOpen(false)}
-              className="block px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
-            >
-              {link.label}
-            </a>
-          ))}
-          <a
-            href="#join"
-            onClick={() => setMobileOpen(false)}
-            className="block px-4 py-3 text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-purple-600 rounded-xl text-center mt-2"
-          >
-            Join Us
-          </a>
-        </div>
-      </div>
-    </nav>
-  )
-}
 
 /* ============================================
    HERO SECTION
@@ -720,56 +620,14 @@ function JoinCTA() {
   )
 }
 
-/* ============================================
-   FOOTER
-   ============================================ */
-function Footer() {
-  return (
-    <footer className="relative border-t border-white/5 py-12">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-16">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-purple-500 flex items-center justify-center">
-              <Crown className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-[family-name:var(--font-display)] font-bold text-white">
-              Brethren <span className="gradient-text">HQ</span>
-            </span>
-          </div>
 
-          {/* Links */}
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
-            <a href="#about" className="hover:text-white transition-colors">About</a>
-            <a href="#values" className="hover:text-white transition-colors">Values</a>
-            <a href="#community" className="hover:text-white transition-colors">Community</a>
-            <a href="#events" className="hover:text-white transition-colors">Events</a>
-          </div>
-
-          {/* Copyright */}
-          <p className="text-sm text-slate-600">
-            © {new Date().getFullYear()} Brethren HQ. All rights reserved.
-          </p>
-        </div>
-
-        {/* Bottom tagline */}
-        <div className="text-center mt-8">
-          <p className="text-xs text-slate-700">
-            Built with <span className="text-rose-500">♥</span> by the Brotherhood
-          </p>
-        </div>
-      </div>
-    </footer>
-  )
-}
 
 /* ============================================
-   MAIN APP
+   MAIN HOMEPAGE
    ============================================ */
-export default function App() {
+export default function HomePage() {
   return (
-    <div className="min-h-screen bg-surface-900 noise-overlay">
-      <Navbar />
+    <main>
       <Hero />
       <StatsBar />
       <About />
@@ -777,7 +635,6 @@ export default function App() {
       <Community />
       <Events />
       <JoinCTA />
-      <Footer />
-    </div>
+    </main>
   )
 }

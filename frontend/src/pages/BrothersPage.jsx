@@ -1,0 +1,145 @@
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { User as UserIcon, ArrowRight } from 'lucide-react';
+import api from '../services/api';
+
+export default function BrothersPage() {
+  const [profiles, setProfiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    const fetchProfiles = async () => {
+      try {
+        const res = await api.get('/profiles/');
+        setProfiles(res.data.results || res.data);
+      } catch (err) {
+        console.error('Failed to fetch profiles', err);
+        setError('Failed to load brothers');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfiles();
+  }, []);
+
+  // Filter profiles based on search term
+  const filteredProfiles = profiles.filter(profile =>
+    profile.user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    profile.user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    profile.user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (profile.display_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (profile.bio || '').toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center text-slate-400">
+        Loading brothers...
+      </div>
+    );
+  }
+
+  return (
+    <div className="py-24 md:py-32 max-w-7xl mx-auto px-6 sm:px-8 lg:px-16">
+      {/* Header */}
+      <div className="mb-16">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 text-brand-400 text-xs font-semibold uppercase tracking-wider mb-6">
+          <UserIcon className="w-3.5 h-3.5" />
+          The Brotherhood
+        </div>
+        <h1 className="font-[family-name:var(--font-display)] text-4xl md:text-5xl font-bold text-white mb-4">
+          Meet the <span className="gradient-text">Brothers</span>
+        </h1>
+        <p className="text-slate-400 text-lg max-w-2xl">
+          Get to know the brilliant minds and hearts in our community. Click on any brother to see their full profile and projects.
+        </p>
+      </div>
+
+      {/* Search Bar */}
+      <div className="mb-12">
+        <input
+          type="text"
+          placeholder="Search by name, username, or role..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full bg-surface-800/50 border border-white/5 rounded-2xl px-6 py-4 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500/50 transition-colors"
+        />
+      </div>
+
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl mb-6">
+          {error}
+        </div>
+      )}
+
+      {filteredProfiles.length === 0 ? (
+        <div className="text-center py-12">
+          <p className="text-slate-500 text-lg">
+            {searchTerm ? 'No brothers match your search.' : 'No brothers found yet.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredProfiles.map((profile) => (
+            <Link
+              key={profile.id}
+              to={`/profile/${profile.slug}`}
+              className="group glass rounded-2xl p-6 transition-all duration-300 hover:bg-white/5 hover:border-brand-500/20 cursor-pointer card-hover"
+            >
+              {/* Avatar */}
+              <div className="mb-4 flex justify-center">
+                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 p-1">
+                  <div className="w-full h-full rounded-full bg-surface-900 flex items-center justify-center overflow-hidden">
+                    {profile.avatar ? (
+                      <img
+                        src={profile.avatar}
+                        alt={profile.user.username}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <UserIcon className="w-8 h-8 text-slate-500" />
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Info */}
+              <div className="text-center mb-4">
+                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-white">
+                  {profile.display_name || profile.user.first_name || profile.user.username}
+                  {!profile.display_name && profile.user.last_name && ` ${profile.user.last_name}`}
+                </h3>
+                <p className="text-sm text-brand-400 mb-3">@{profile.user.username}</p>
+              </div>
+
+              {/* Bio Preview */}
+              {profile.bio && (
+                <p className="text-slate-400 text-sm line-clamp-2 mb-4 text-center">
+                  {profile.bio}
+                </p>
+              )}
+
+              {/* View Profile Button */}
+              <div className="flex items-center justify-center gap-2 text-brand-400 group-hover:text-brand-300 transition-colors pt-4 border-t border-white/5">
+                <span className="text-sm font-medium">View Profile</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Stats */}
+      <div className="mt-16 pt-12 border-t border-white/5">
+        <div className="text-center">
+          <p className="text-slate-400">
+            Showing <span className="text-white font-semibold">{filteredProfiles.length}</span> of{' '}
+            <span className="text-white font-semibold">{profiles.length}</span> brothers
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

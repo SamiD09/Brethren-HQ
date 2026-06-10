@@ -1,0 +1,317 @@
+import requests
+from bs4 import BeautifulSoup
+from urllib.parse import urlencode
+from django.db import models
+from django.conf import settings
+from django.contrib.auth import login as django_login
+from rest_framework import viewsets, filters, status, generics
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.pagination import PageNumberPagination
+from django_filters.rest_framework import DjangoFilterBackend
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404
+from allauth.socialaccount.models import SocialAccount
+from .models import Profile, Project
+from .serializers import ProfileSerializer, ProfilePublicSerializer, ProjectSerializer
+from .permissions import IsOwnerOrReadOnly, IsProfileOwnerOrReadOnly
+
+
+class StandardPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
+class ProfileViewSet(viewsets.ModelViewSet):
+    """
+    Profiles: owner sees all fields, visitors see only public fields.
+    Lookup by username (slug).
+    List/retrieve is public; write operations require auth.
+    """
+    queryset = Profile.objects.all().select_related('user')
+    permission_classes = [IsProfileOwnerOrReadOnly]
+    lookup_field = 'slug'
+    lookup_url_kwarg = 'slug'
+    pagination_class = StandardPagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['user__username', 'user__first_name', 'user__last_name', 'bio', 'display_name']
+    ordering_fields = ['user__date_joined', 'user__username']
+    ordering = ['-user__date_joined']
+
+    def get_object(self):
+        queryset = self.filter_queryset(self.get_queryset())
+        obj = get_object_or_404(queryset, slug__iexact=self.kwargs[self.lookup_url_kwarg])
+        self.check_object_permissions(self.request, obj)
+        return obj
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        return [IsAuthenticated(), IsProfileOwnerOrReadOnly()]
+
+    def get_serializer_class(self):
+        if not self.request.user.is_authenticated:
+            return ProfilePublicSerializer
+        slug = self.kwargs.get(self.lookup_url_kwarg)
+        if slug:
+            try:
+                profile = self.get_object()
+                if profile.user != self.request.user:
+                    return ProfilePublicSerializer
+            except Exception:
+                pass
+        return ProfileSerializer
+
+    def get_queryset(self):
+        return Profile.objects.all().select_related('user')
+
+    def perform_update(self, serializer):
+        if serializer.instance.user != self.request.user:
+            self.permission_denied(self.request)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.user != self.request.user:
+            self.permission_denied(self.request)
+        instance.delete()
+
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
+    def me(self, request):
+        """Get current user's full profile"""
+        try:
+            profile = Profile.objects.get(user=request.user)
+            serializer = ProfileSerializer(profile)
+            return Response(serializer.data)
+        except Profile.DoesNotExist:
+            return Response(
+                {'detail': 'Profile not found for current user'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class ProjectViewSet(viewsets.ModelViewSet):
+    """
+    Projects: list/retrieve is public (only public projects shown to unauthenticated users).
+    Owners see all their projects (public + private).
+    Write operations require authentication.
+    """
+    serializer_class = ProjectSerializer
+    permission_classes = [IsOwnerOrReadOnly]
+    pagination_class = StandardPagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['title', 'description', 'repo_name', 'owner__username']
+    ordering_fields = ['created_at', 'title', 'owner']
+    ordering = ['-created_at']
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        return [IsAuthenticated(), IsOwnerOrReadOnly()]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_authenticated:
+            if user.is_staff:
+                return Project.objects.all().select_related('owner').order_by('-created_at')
+            return Project.objects.filter(
+                models.Q(owner=user) | models.Q(is_public=True)
+            ).select_related('owner').order_by('-created_at')
+        return Project.objects.filter(is_public=True).select_related('owner').order_by('-created_at')
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+    def perform_update(self, serializer):
+        if serializer.instance.owner != self.request.user:
+            self.permission_denied(self.request)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.owner != self.request.user:
+            self.permission_denied(self.request)
+        instance.delete()
+
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
+    def my_projects(self, request):
+        """Get current user's projects (including private)"""
+        projects = Project.objects.filter(owner=request.user).order_by('-created_at')
+        page = self.paginate_queryset(projects)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(projects, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['get'])
+    def by_username(self, request):
+        """Get projects by username - unauthenticated see only public, owners see all"""
+        username = request.query_params.get('username')
+        if not username:
+            return Response(
+                {'detail': 'username query parameter is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        is_owner = request.user.is_authenticated and request.user.username == username
+        if is_owner:
+            projects = Project.objects.filter(owner__username=username).order_by('-created_at')
+        else:
+            projects = Project.objects.filter(
+                owner__username=username, is_public=True
+            ).order_by('-created_at')
+        page = self.paginate_queryset(projects)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(projects, many=True)
+        return Response(serializer.data)
+
+
+class GitHubStatusView(generics.GenericAPIView):
+    """Check if the current user has GitHub connected via Allauth"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            social_account = SocialAccount.objects.get(
+                user=request.user,
+                provider='github'
+            )
+            extra_data = social_account.extra_data
+            return Response({
+                'connected': True,
+                'github_username': extra_data.get('login', ''),
+                'github_avatar': extra_data.get('avatar_url', ''),
+                'public_repos': extra_data.get('public_repos', 0),
+            })
+        except SocialAccount.DoesNotExist:
+            return Response({'connected': False})
+
+
+class GitHubDisconnectView(generics.GenericAPIView):
+    """Disconnect GitHub from user's account"""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            social_account = SocialAccount.objects.get(
+                user=request.user,
+                provider='github'
+            )
+            social_account.delete()
+            return Response({'detail': 'GitHub disconnected successfully'})
+        except SocialAccount.DoesNotExist:
+            return Response(
+                {'detail': 'GitHub not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class GitHubReposView(generics.GenericAPIView):
+    """Fetch user's public repos from GitHub API"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            social_account = SocialAccount.objects.get(
+                user=request.user,
+                provider='github'
+            )
+            access_token = social_account.socialtoken_set.first()
+            if not access_token:
+                return Response(
+                    {'detail': 'GitHub token not found'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            headers = {
+                'Authorization': f'Bearer {access_token.token}',
+                'Accept': 'application/vnd.github.v3+json',
+            }
+            response = requests.get(
+                'https://api.github.com/user/repos?per_page=100&sort=updated',
+                headers=headers
+            )
+            if response.status_code != 200:
+                return Response(
+                    {'detail': 'Failed to fetch GitHub repos'},
+                    status=response.status_code
+                )
+
+            repos = [
+                {
+                    'id': repo['id'],
+                    'name': repo['name'],
+                    'full_name': repo['full_name'],
+                    'html_url': repo['html_url'],
+                    'description': repo['description'] or '',
+                    'language': repo['language'],
+                    'updated_at': repo['updated_at'],
+                }
+                for repo in response.json()
+            ]
+            return Response(repos)
+
+        except SocialAccount.DoesNotExist:
+            return Response(
+                {'detail': 'GitHub not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class GitHubOAuthConnectView(generics.GenericAPIView):
+    """Create Django session and return GitHub OAuth connect URL"""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        django_login(request, request.user)
+
+        frontend_url = settings.FRONTEND_URL
+        next_url = request.data.get('next', f'{frontend_url}/profile')
+
+        params = urlencode({'process': 'connect', 'next': next_url})
+        connect_url = f'/accounts/github/login/?{params}'
+
+        return Response({
+            'url': request.build_absolute_uri(connect_url),
+            'next': next_url,
+        })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def fetch_og_image(request):
+    """Fetch OG image from a URL"""
+    url = request.data.get('url')
+    if not url:
+        return Response(
+            {'detail': 'URL is required'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        response = requests.get(url, timeout=10, headers={
+            'User-Agent': 'Mozilla/5.0 (compatible; BrethrenHQ/1.0)'
+        })
+
+        if response.status_code != 200:
+            return Response({'og_image': '', 'title': ''})
+
+        soup = BeautifulSoup(response.text, 'html.parser')
+
+        og_image = ''
+        og_title = ''
+
+        meta_og_image = soup.find('meta', property='og:image')
+        if meta_og_image and meta_og_image.get('content'):
+            og_image = meta_og_image['content']
+
+        meta_og_title = soup.find('meta', property='og:title')
+        if meta_og_title and meta_og_title.get('content'):
+            og_title = meta_og_title['content']
+
+        return Response({'og_image': og_image, 'title': og_title})
+
+    except requests.exceptions.RequestException:
+        return Response({'og_image': '', 'title': ''})
