@@ -1,8 +1,11 @@
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlencode
+import os
+import uuid
 from django.db import models
 from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from django.contrib.auth import login as django_login
 from rest_framework import viewsets, filters, status, generics
 from rest_framework.decorators import action, api_view, permission_classes
@@ -333,3 +336,22 @@ def fetch_og_image(request):
 
     except requests.exceptions.RequestException:
         return Response({'og_image': '', 'title': ''})
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def upload_avatar(request):
+    file = request.FILES.get('avatar')
+    if not file:
+        return Response({'detail': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
+
+    ext = os.path.splitext(file.name)[1]
+    filename = f'avatars/{request.user.id}_{uuid.uuid4().hex}{ext}'
+    fs = FileSystemStorage(location=str(settings.MEDIA_ROOT))
+    fs.save(filename, file)
+    url = request.build_absolute_uri(settings.MEDIA_URL + filename)
+
+    profile = get_object_or_404(Profile, user=request.user)
+    profile.avatar = url
+    profile.save(update_fields=['avatar'])
+
+    return Response({'url': url})

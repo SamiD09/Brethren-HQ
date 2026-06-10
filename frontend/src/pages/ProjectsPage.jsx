@@ -1,24 +1,23 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, GitBranch, Code2, Globe, Loader2 } from 'lucide-react';
+import { ExternalLink, GitBranch, Code2, Globe } from 'lucide-react';
 import api from '../services/api';
+import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 
-const badgeMap = {
-  github: 'text-brand-400 bg-brand-500/10',
-  figma: 'text-purple-400 bg-purple-500/10',
-  web: 'text-sky-400 bg-sky-500/10',
-  mobile: 'text-emerald-400 bg-emerald-500/10',
-  api: 'text-amber-400 bg-amber-500/10',
-  cli: 'text-slate-400 bg-slate-500/10',
-  design: 'text-pink-400 bg-pink-500/10',
-  docs: 'text-cyan-400 bg-cyan-500/10',
-  other: 'text-slate-400 bg-slate-500/10',
-};
-const badgeLabel = {
-  github: 'GitHub', figma: 'Figma', web: 'Web App',
-  mobile: 'Mobile App', api: 'API / Library', cli: 'CLI Tool',
-  design: 'Design / UI', docs: 'Documentation', other: 'Other',
-};
+function ProjectSkeleton() {
+  return (
+    <div className="glass rounded-2xl overflow-hidden animate-pulse">
+      <div className="aspect-video bg-surface-800" />
+      <div className="p-6 space-y-3">
+        <div className="h-5 w-3/4 bg-white/5 rounded" />
+        <div className="h-3 w-1/3 bg-white/5 rounded" />
+        <div className="h-3 w-full bg-white/5 rounded" />
+        <div className="h-3 w-2/3 bg-white/5 rounded" />
+        <div className="h-4 w-16 bg-white/5 rounded pt-4 mt-2" />
+      </div>
+    </div>
+  );
+}
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState([]);
@@ -57,9 +56,15 @@ export default function ProjectsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center text-slate-400 gap-4">
-        <Loader2 className="w-6 h-6 animate-spin" />
-        <span>Loading projects...</span>
+      <div className="py-24 md:py-32 max-w-7xl mx-auto px-6 sm:px-8 lg:px-16">
+        <div className="mb-16">
+          <div className="h-6 w-32 bg-white/5 rounded-full mb-6" />
+          <div className="h-10 w-96 bg-white/5 rounded mb-4" />
+          <div className="h-5 w-64 bg-white/5 rounded" />
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map((n) => <ProjectSkeleton key={n} />)}
+        </div>
       </div>
     );
   }
@@ -109,8 +114,8 @@ export default function ProjectsPage() {
                         {project.title || project.repo_name || 'Untitled'}
                       </h3>
                       {project.project_type && (
-                        <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeMap[project.project_type] || badgeMap.other}`}>
-                          {badgeLabel[project.project_type] || project.project_type}
+                        <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${BADGE_MAP[project.project_type] || BADGE_MAP.other}`}>
+                          {BADGE_LABEL[project.project_type] || project.project_type}
                         </span>
                       )}
                     </div>

@@ -1,7 +1,28 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { User as UserIcon, ArrowRight, Loader2 } from 'lucide-react';
+import { User as UserIcon, ArrowRight } from 'lucide-react';
 import api from '../services/api';
+
+function ProfileSkeleton() {
+  return (
+    <div className="glass rounded-2xl p-6 animate-pulse">
+      <div className="mb-4 flex justify-center">
+        <div className="w-24 h-24 rounded-full bg-white/5" />
+      </div>
+      <div className="text-center space-y-2 mb-4">
+        <div className="h-5 w-32 bg-white/5 rounded mx-auto" />
+        <div className="h-3 w-20 bg-white/5 rounded mx-auto" />
+      </div>
+      <div className="space-y-1 mb-4">
+        <div className="h-3 w-full bg-white/5 rounded" />
+        <div className="h-3 w-2/3 bg-white/5 rounded mx-auto" />
+      </div>
+      <div className="pt-4 border-t border-white/5">
+        <div className="h-4 w-24 bg-white/5 rounded mx-auto" />
+      </div>
+    </div>
+  );
+}
 
 export default function BrothersPage() {
   const [profiles, setProfiles] = useState([]);
@@ -51,9 +72,18 @@ export default function BrothersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-slate-400 gap-4">
-        <Loader2 className="w-6 h-6 animate-spin" />
-        <span>Loading brothers...</span>
+      <div className="py-24 md:py-32 max-w-7xl mx-auto px-6 sm:px-8 lg:px-16">
+        <div className="mb-16">
+          <div className="h-6 w-40 bg-white/5 rounded-full mb-6" />
+          <div className="h-10 w-80 bg-white/5 rounded mb-4" />
+          <div className="h-5 w-96 bg-white/5 rounded" />
+        </div>
+        <div className="mb-12">
+          <div className="h-14 w-full bg-white/5 rounded-2xl" />
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map((n) => <ProfileSkeleton key={n} />)}
+        </div>
       </div>
     );
   }

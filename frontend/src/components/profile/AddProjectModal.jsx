@@ -1,21 +1,15 @@
 import { useState, useEffect } from 'react';
-import { X, GitBranch, PenTool, FileText } from 'lucide-react';
+import { GitBranch, PenTool, FileText } from 'lucide-react';
 import api from '../../services/api';
+import { TYPE_OPTIONS } from '../../utils/badges';
+import { useFormState } from '../../hooks/useFormState';
+import { required, isValidUrl } from '../../utils/validators';
+import Modal from '../shared/Modal';
 
 const sources = [
   { id: 'github', label: 'GitHub repository', icon: GitBranch, desc: 'Import a repo from GitHub' },
   { id: 'figma', label: 'Figma design', icon: PenTool, desc: 'Import a design file from Figma' },
   { id: 'manual', label: 'Manual entry', icon: FileText, desc: 'Enter project details by hand' },
-];
-
-const typeOptions = [
-  { value: 'web', label: 'Web App' },
-  { value: 'mobile', label: 'Mobile App' },
-  { value: 'api', label: 'API / Library' },
-  { value: 'cli', label: 'CLI Tool' },
-  { value: 'design', label: 'Design / UI' },
-  { value: 'docs', label: 'Documentation' },
-  { value: 'other', label: 'Other' },
 ];
 
 export default function AddProjectModal({ onClose, onCreated }) {
@@ -26,7 +20,8 @@ export default function AddProjectModal({ onClose, onCreated }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [showManualForm, setShowManualForm] = useState(false);
-  const [form, setForm] = useState({
+  const [customType, setCustomType] = useState('');
+  const { form, setForm, handleChange, errors, validate } = useFormState({
     source: 'manual',
     project_type: 'other',
     title: '',
@@ -38,6 +33,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
   });
 
   const resetForm = (source) => {
+    setCustomType('');
     setForm({
       source,
       project_type: source === 'github' ? 'github' : source === 'figma' ? 'figma' : 'other',
@@ -75,13 +71,13 @@ export default function AddProjectModal({ onClose, onCreated }) {
     }
   };
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validate({
+      title: required('Title is required'),
+      demo_url: isValidUrl('Invalid demo URL'),
+      repo_url: isValidUrl('Invalid repo URL'),
+    })) return;
     setSubmitting(true);
     setError('');
 
@@ -94,8 +90,11 @@ export default function AddProjectModal({ onClose, onCreated }) {
         } catch {}
       }
 
+      const projectType = form.project_type === 'other' && customType ? customType : form.project_type;
+
       await api.post('/projects/', {
         ...form,
+        project_type: projectType,
         og_image_url: ogImageUrl,
         title: form.title || 'Untitled Project',
       });
@@ -124,21 +123,12 @@ export default function AddProjectModal({ onClose, onCreated }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-surface-800 rounded-3xl w-full max-w-lg border border-white/10 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-white/5">
-          <h2 className="text-xl font-bold text-white">Add New Project</h2>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Modal isOpen onClose={onClose} title="Add New Project">
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-xl mb-5">{error}</div>
+      )}
 
-        <div className="p-6">
-          {error && (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-xl mb-5">{error}</div>
-          )}
-
-          {/* Step 1: Source Selection */}
+      {/* Step 1: Source Selection */}
           {!sourceType && (
             <div>
               <p className="text-sm text-slate-400 mb-5">Choose the project source:</p>
@@ -263,7 +253,8 @@ export default function AddProjectModal({ onClose, onCreated }) {
               submitting={submitting}
               onBack={backToSources}
               onCancel={onClose}
-              typeOptions={typeOptions}
+              customType={customType}
+              onCustomTypeChange={setCustomType}
             />
           )}
 
@@ -301,7 +292,8 @@ export default function AddProjectModal({ onClose, onCreated }) {
               submitting={submitting}
               onBack={backToSources}
               onCancel={onClose}
-              typeOptions={typeOptions}
+              customType={customType}
+              onCustomTypeChange={setCustomType}
             />
           )}
 
@@ -314,16 +306,15 @@ export default function AddProjectModal({ onClose, onCreated }) {
               submitting={submitting}
               onBack={backToSources}
               onCancel={onClose}
-              typeOptions={typeOptions}
+              customType={customType}
+              onCustomTypeChange={setCustomType}
             />
           )}
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 
-function ProjectTypeSelect({ value, onChange, options, label }) {
+function ProjectTypeSelect({ value, onChange, options, label, customType, onCustomTypeChange }) {
   return (
     <div>
       <label className="block text-sm font-medium text-slate-300 mb-1.5">{label || 'Project Type'}</label>
@@ -352,9 +343,8 @@ function ProjectTypeSelect({ value, onChange, options, label }) {
       {value === 'other' && (
         <input
           type="text"
-          name="project_type"
-          value={value}
-          onChange={onChange}
+          value={customType}
+          onChange={(e) => onCustomTypeChange(e.target.value)}
           placeholder="e.g. Chrome Extension, Game, Plugin"
           maxLength={20}
           className="mt-2 w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm"
@@ -364,7 +354,7 @@ function ProjectTypeSelect({ value, onChange, options, label }) {
   );
 }
 
-function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, typeOptions, children }) {
+function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange, children }) {
   const isGitHubFig = form.source === 'github' || form.source === 'figma';
 
   return (
@@ -372,7 +362,7 @@ function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, type
       {children}
 
       {!isGitHubFig && (
-        <ProjectTypeSelect value={form.project_type} onChange={onChange} options={typeOptions} />
+        <ProjectTypeSelect value={form.project_type} onChange={onChange} options={TYPE_OPTIONS} customType={customType} onCustomTypeChange={onCustomTypeChange} />
       )}
 
       <div>
@@ -425,10 +415,10 @@ function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, type
   );
 }
 
-function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, typeOptions }) {
+function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
   return (
     <BaseForm form={form} onChange={onChange} onSubmit={onSubmit} submitting={submitting}
-      onBack={onBack} onCancel={onCancel} typeOptions={typeOptions}>
+      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}>
       <div className="flex items-center gap-3 mb-2">
         <div className="w-10 h-10 rounded-xl bg-surface-800 flex items-center justify-center text-brand-400">
           <GitBranch className="w-5 h-5" />
@@ -448,10 +438,10 @@ function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, ty
   );
 }
 
-function FigmaForm({ form, onChange, onSubmit, submitting, onBack, onCancel, typeOptions }) {
+function FigmaForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
   return (
     <BaseForm form={form} onChange={onChange} onSubmit={onSubmit} submitting={submitting}
-      onBack={onBack} onCancel={onCancel} typeOptions={typeOptions}>
+      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}>
       <div className="flex items-center gap-3 mb-2">
         <div className="w-10 h-10 rounded-xl bg-surface-800 flex items-center justify-center text-purple-400">
           <PenTool className="w-5 h-5" />
@@ -465,10 +455,10 @@ function FigmaForm({ form, onChange, onSubmit, submitting, onBack, onCancel, typ
   );
 }
 
-function ManualForm({ form, onChange, onSubmit, submitting, onBack, onCancel, typeOptions }) {
+function ManualForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
   return (
     <BaseForm form={form} onChange={onChange} onSubmit={onSubmit} submitting={submitting}
-      onBack={onBack} onCancel={onCancel} typeOptions={typeOptions}>
+      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}>
       <div className="flex items-center gap-3 mb-2">
         <div className="w-10 h-10 rounded-xl bg-surface-800 flex items-center justify-center text-slate-400">
           <FileText className="w-5 h-5" />

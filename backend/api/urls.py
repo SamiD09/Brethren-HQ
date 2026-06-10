@@ -6,6 +6,7 @@ from .views import (
     GitHubStatusView, GitHubDisconnectView, GitHubReposView,
     GitHubOAuthConnectView,
     fetch_og_image,
+    upload_avatar,
 )
 
 router = DefaultRouter()
@@ -24,6 +25,9 @@ urlpatterns = [
 
     # OG Image Preview
     path('preview/og-image/', fetch_og_image, name='og-image'),
+
+    # File Upload
+    path('upload/avatar/', upload_avatar, name='upload-avatar'),
 
     path('', include(router.urls)),
 ]

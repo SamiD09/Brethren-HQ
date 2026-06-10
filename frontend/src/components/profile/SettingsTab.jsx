@@ -3,6 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { Save, AlertTriangle, X, User, Link2, Shield, Settings, Skull, Plug, Key } from 'lucide-react';
 import api from '../../services/api';
+import { useFormState } from '../../hooks/useFormState';
+import { isValidUrl } from '../../utils/validators';
+import ConfirmationModal from '../shared/ConfirmationModal';
+import AvatarUpload from '../shared/AvatarUpload';
 
 const sections = [
   { id: 'profile', label: 'Profile', icon: User },
@@ -213,6 +217,9 @@ export default function SettingsTab() {
   const [success, setSuccess] = useState('');
   const [githubConnected, setGithubConnected] = useState(false);
   const [githubUser, setGithubUser] = useState('');
+  const [showLogoutAllConfirm, setShowLogoutAllConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showGitHubDisconnectConfirm, setShowGitHubDisconnectConfirm] = useState(false);
 
   useEffect(() => {
     api.get('/github/status/')
@@ -224,7 +231,7 @@ export default function SettingsTab() {
       })
       .catch(() => {});
   }, []);
-  const [form, setForm] = useState({
+  const { form, setForm, handleChange, errors, validate } = useFormState({
     display_name: '', role: '', skills: '', bio: '', avatar: '',
     github_url: '', github_public: true,
     portfolio_url: '', portfolio_public: true,
@@ -258,13 +265,14 @@ export default function SettingsTab() {
     }
   }, [profile]);
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
-  };
-
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!validate({
+      github_url: isValidUrl('Invalid GitHub URL'),
+      portfolio_url: isValidUrl('Invalid portfolio URL'),
+      twitter_url: isValidUrl('Invalid Twitter URL'),
+      linkedin_url: isValidUrl('Invalid LinkedIn URL'),
+    })) return;
     setSaving(true);
     setError('');
     setSuccess('');
@@ -280,13 +288,30 @@ export default function SettingsTab() {
   };
 
   const handleLogoutAll = async () => {
-    if (!window.confirm('Logout of all devices?')) return;
+    setShowLogoutAllConfirm(true);
+  };
+
+  const confirmLogoutAll = async () => {
+    setShowLogoutAllConfirm(false);
     await logout();
     navigate('/login');
   };
 
   const handleDeleteAccount = async () => {
-    if (!window.confirm('This action is irreversible. Delete your account?')) return;
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmGitHubDisconnect = async () => {
+    try {
+      await api.post('/github/disconnect/');
+      setGithubConnected(false);
+      setGithubUser('');
+    } catch {}
+    setShowGitHubDisconnectConfirm(false);
+  };
+
+  const confirmDeleteAccount = () => {
+    setShowDeleteConfirm(false);
     alert('Account deletion coming soon.');
   };
 
@@ -361,8 +386,13 @@ export default function SettingsTab() {
             <section>
               <h3 className="text-lg font-bold text-white mb-4">Profile</h3>
               <div className="glass rounded-2xl p-6 space-y-4">
+                <AvatarUpload
+                  currentUrl={form.avatar}
+                  onUpload={(url) => setForm((prev) => ({ ...prev, avatar: url }))}
+                  onError={(msg) => setError(msg)}
+                />
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1.5">Avatar URL</label>
+                  <label className="block text-sm font-medium text-slate-300 mb-1.5">Avatar URL <span className="text-slate-500 font-normal">(optional)</span></label>
                   <input type="url" name="avatar" value={form.avatar} onChange={handleChange} placeholder="https://example.com/avatar.jpg"
                     className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm" />
                 </div>
@@ -437,14 +467,7 @@ export default function SettingsTab() {
                         window.location.href = res.data.url;
                       } catch {}
                     }}
-                    onDisconnect={async () => {
-                      if (!window.confirm('Disconnect your GitHub account?')) return;
-                      try {
-                        await api.post('/github/disconnect/');
-                        setGithubConnected(false);
-                        setGithubUser('');
-                      } catch {}
-                    }}
+                    onDisconnect={() => setShowGitHubDisconnectConfirm(true)}
                   />
                   <ConnectorCard
                     name="Figma" connected={false}
@@ -556,6 +579,36 @@ export default function SettingsTab() {
           )}
         </div>
       </div>
+
+      <ConfirmationModal
+        isOpen={showGitHubDisconnectConfirm}
+        title="Disconnect GitHub"
+        message="Are you sure you want to disconnect your GitHub account?"
+        confirmText="Disconnect"
+        isDangerous={true}
+        onConfirm={confirmGitHubDisconnect}
+        onCancel={() => setShowGitHubDisconnectConfirm(false)}
+      />
+
+      <ConfirmationModal
+        isOpen={showLogoutAllConfirm}
+        title="Logout All Devices"
+        message="Are you sure? You will be logged out of all active sessions."
+        confirmText="Logout"
+        isDangerous={true}
+        onConfirm={confirmLogoutAll}
+        onCancel={() => setShowLogoutAllConfirm(false)}
+      />
+
+      <ConfirmationModal
+        isOpen={showDeleteConfirm}
+        title="Delete Account"
+        message="This action is irreversible. Are you sure you want to delete your account?"
+        confirmText="Delete"
+        isDangerous={true}
+        onConfirm={confirmDeleteAccount}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
     </div>
   );
 }

@@ -1,21 +1,5 @@
 import { ExternalLink, GitBranch, Edit3, Trash2, Globe } from 'lucide-react';
-
-const badgeMap = {
-  github: 'text-brand-400 bg-brand-500/10',
-  figma: 'text-purple-400 bg-purple-500/10',
-  web: 'text-sky-400 bg-sky-500/10',
-  mobile: 'text-emerald-400 bg-emerald-500/10',
-  api: 'text-amber-400 bg-amber-500/10',
-  cli: 'text-slate-400 bg-slate-500/10',
-  design: 'text-pink-400 bg-pink-500/10',
-  docs: 'text-cyan-400 bg-cyan-500/10',
-  other: 'text-slate-400 bg-slate-500/10',
-};
-const badgeLabel = {
-  github: 'GitHub', figma: 'Figma', web: 'Web App',
-  mobile: 'Mobile App', api: 'API / Library', cli: 'CLI Tool',
-  design: 'Design / UI', docs: 'Documentation', other: 'Other',
-};
+import { BADGE_MAP, BADGE_LABEL } from '../../utils/badges';
 
 export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
   return (
@@ -41,8 +25,8 @@ export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
           </h3>
           <div className="flex items-center gap-1.5 shrink-0">
             {project.project_type && (
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeMap[project.project_type] || badgeMap.other}`}>
-                {badgeLabel[project.project_type] || project.project_type}
+              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${BADGE_MAP[project.project_type] || BADGE_MAP.other}`}>
+                {BADGE_LABEL[project.project_type] || project.project_type}
               </span>
             )}
             {isOwner && (

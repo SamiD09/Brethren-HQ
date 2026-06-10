@@ -4,6 +4,19 @@ import api from '../../services/api';
 import ProjectCard from './ProjectCard';
 import AddProjectModal from './AddProjectModal';
 import EditProjectModal from './EditProjectModal';
+import ConfirmationModal from '../shared/ConfirmationModal';
+
+function ProjectSkeleton() {
+  return (
+    <div className="bg-surface-800/50 border border-white/5 rounded-2xl p-5 animate-pulse">
+      <div className="h-4 w-24 bg-white/5 rounded mb-3" />
+      <div className="h-5 w-3/4 bg-white/5 rounded mb-2" />
+      <div className="h-3 w-full bg-white/5 rounded mb-1" />
+      <div className="h-3 w-2/3 bg-white/5 rounded mb-4" />
+      <div className="h-3 w-20 bg-white/5 rounded" />
+    </div>
+  );
+}
 
 export default function ProjectsTab({ profileUsername, isOwner }) {
   const [projects, setProjects] = useState([]);
@@ -11,6 +24,7 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
   const [filter, setFilter] = useState('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const fetchProjects = async () => {
     try {
@@ -34,18 +48,28 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
     return true;
   });
 
-  const handleDelete = async (project) => {
-    if (!window.confirm('Are you sure you want to delete this project?')) return;
+  const handleDelete = (project) => {
+    setDeleteTarget(project);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await api.delete(`/projects/${project.id}/`);
+      await api.delete(`/projects/${deleteTarget.id}/`);
+      setDeleteTarget(null);
       fetchProjects();
     } catch (err) {
       console.error('Failed to delete project', err);
+      setDeleteTarget(null);
     }
   };
 
   if (loading) {
-    return <div className="text-center text-slate-400 py-12">Loading projects...</div>;
+    return (
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {[1, 2, 3].map((n) => <ProjectSkeleton key={n} />)}
+      </div>
+    );
   }
 
   return (
@@ -123,6 +147,16 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
           }}
         />
       )}
+
+      <ConfirmationModal
+        isOpen={!!deleteTarget}
+        title="Delete Project"
+        message={`This action cannot be undone. Are you sure you want to delete "${deleteTarget?.title}"?`}
+        confirmText="Delete"
+        isDangerous={true}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
