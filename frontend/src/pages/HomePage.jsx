@@ -366,6 +366,8 @@ function Values() {
             </div>
           ))}
         </div>
+
+        <ScrollIndicator />
       </div>
     </section>
   )
@@ -639,7 +641,6 @@ export default function HomePage() {
       <StatsBar />
       <About />
       <Values />
-      <ScrollIndicator />
       <Community />
       <Events />
       <JoinCTA />
