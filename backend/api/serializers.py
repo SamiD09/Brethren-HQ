@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
 from allauth.socialaccount.models import SocialAccount
+from dj_rest_auth.serializers import UserDetailsSerializer
 from .models import Profile, Project
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,9 @@ class ProfileSerializer(serializers.ModelSerializer):
             'portfolio_url', 'portfolio_public',
             'twitter_url', 'twitter_public',
             'linkedin_url', 'linkedin_public',
+            'whatsapp_number', 'whatsapp_public',
+            'contact_email', 'contact_email_public',
+            'location', 'location_public',
             'is_public', 'show_projects', 'theme', 'notifications_enabled',
             'github_connected', 'github_username',
             'created_at', 'updated_at',
@@ -120,6 +124,9 @@ class ProfilePublicSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'user', 'avatar', 'display_name', 'bio', 'role', 'skills', 'slug',
             'github_url', 'portfolio_url', 'twitter_url', 'linkedin_url',
+            'whatsapp_number', 'whatsapp_public',
+            'contact_email', 'contact_email_public',
+            'location', 'location_public',
             'is_public', 'show_projects',
             'github_connected', 'github_username',
             'created_at',
@@ -144,6 +151,12 @@ class ProfilePublicSerializer(serializers.ModelSerializer):
             data.pop('twitter_url', None)
         if not instance.linkedin_public:
             data.pop('linkedin_url', None)
+        if not instance.whatsapp_public:
+            data.pop('whatsapp_number', None)
+        if not instance.contact_email_public:
+            data.pop('contact_email', None)
+        if not instance.location_public:
+            data.pop('location', None)
         return data
 
     def get_github_connected(self, obj):
@@ -167,6 +180,9 @@ class ProfileListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'slug', 'avatar', 'display_name', 'bio', 'role', 'skills',
             'github_connected',
+            'whatsapp_number', 'whatsapp_public',
+            'contact_email', 'contact_email_public',
+            'location', 'location_public',
             'user',
         ]
 
@@ -250,3 +266,8 @@ class ProjectSerializer(serializers.ModelSerializer):
         if len(techs) > 30:
             raise serializers.ValidationError("Cannot have more than 30 technologies")
         return ', '.join(techs)
+
+
+class CustomUserDetailsSerializer(UserDetailsSerializer):
+    class Meta(UserDetailsSerializer.Meta):
+        fields = UserDetailsSerializer.Meta.fields + ('first_name', 'last_name')

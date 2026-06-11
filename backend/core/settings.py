@@ -247,6 +247,7 @@ REST_AUTH = {
     'SESSION_LOGIN': False,
     'OLD_PASSWORD_FIELD_NAME': 'old_password',
     'LOGOUT_ON_PASSWORD_CHANGE': False,
+    'USER_DETAILS_SERIALIZER': 'api.serializers.CustomUserDetailsSerializer',
 }
 
 # --- ALLAUTH ---

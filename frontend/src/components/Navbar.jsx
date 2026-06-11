@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Crown, Menu, X } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 
@@ -9,12 +9,17 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location]);
 
   const handleLogout = async () => {
     await logout();
@@ -86,35 +91,46 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Dark backdrop — closes menu on tap */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* Mobile Menu Panel */}
       <div
-        className={`md:hidden overflow-hidden transition-all duration-500 ${
-          mobileOpen ? 'max-h-80 opacity-100' : 'max-h-0 opacity-0'
+        className={`md:hidden fixed top-[68px] left-3 right-3 z-50 transition-all duration-300 origin-top ${
+          mobileOpen
+            ? 'opacity-100 scale-y-100 pointer-events-auto'
+            : 'opacity-0 scale-y-95 pointer-events-none'
         }`}
       >
-        <div className="px-6 pb-6 pt-2 space-y-1 glass-strong mt-2 mx-6 sm:mx-8 rounded-2xl">
+        <div className="glass-strong rounded-2xl border border-white/10 p-2 shadow-2xl shadow-black/60">
           {links.map((link) => (
             <Link
               key={link.label}
               to={link.href}
               onClick={() => setMobileOpen(false)}
-              className="block px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+              className="block px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors"
             >
               {link.label}
             </Link>
           ))}
           {user && (
             <>
+              <div className="h-px bg-white/5 mx-2 my-1" />
               <Link
                 to={`/profile/${user.username.toLowerCase()}`}
                 onClick={() => setMobileOpen(false)}
-                className="block px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+                className="block px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors"
               >
-                Profile
+                My Profile
               </Link>
               <button
                 onClick={() => { setMobileOpen(false); handleLogout(); }}
-                className="w-full text-left block px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+                className="w-full text-left px-4 py-3 text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/5 rounded-xl transition-colors"
               >
                 Logout
               </button>

@@ -22,6 +22,31 @@ class Profile(models.Model):
     linkedin_url = models.URLField(blank=True, help_text="LinkedIn profile URL")
     linkedin_public = models.BooleanField(default=True, help_text="Show LinkedIn link publicly")
 
+    whatsapp_number = models.CharField(
+        max_length=20, blank=True,
+        help_text="WhatsApp number with country code e.g. +2348012345678"
+    )
+    whatsapp_public = models.BooleanField(
+        default=False,
+        help_text="Show WhatsApp number publicly"
+    )
+    contact_email = models.EmailField(
+        blank=True,
+        help_text="Public contact email (separate from login email)"
+    )
+    contact_email_public = models.BooleanField(
+        default=True,
+        help_text="Show contact email publicly"
+    )
+    location = models.CharField(
+        max_length=100, blank=True,
+        help_text="City, Country or just Country"
+    )
+    location_public = models.BooleanField(
+        default=True,
+        help_text="Show location publicly"
+    )
+
     is_public = models.BooleanField(default=True, help_text="Make profile visible to visitors")
     show_projects = models.BooleanField(default=True, help_text="Show projects tab publicly")
     theme = models.CharField(max_length=10, default='light', choices=[('light', 'Light'), ('dark', 'Dark')])

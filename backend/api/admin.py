@@ -55,6 +55,9 @@ class ProfileAdmin(admin.ModelAdmin):
                 ('portfolio_url', 'portfolio_public'),
                 ('twitter_url', 'twitter_public'),
                 ('linkedin_url', 'linkedin_public'),
+                ('whatsapp_number', 'whatsapp_public'),
+                ('contact_email', 'contact_email_public'),
+                ('location', 'location_public'),
             ),
         }),
         ('Settings & Preferences', {

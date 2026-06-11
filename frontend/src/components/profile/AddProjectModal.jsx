@@ -133,24 +133,39 @@ export default function AddProjectModal({ onClose, onCreated }) {
       {/* Step 1: Source Selection */}
           {!sourceType && (
             <div>
-              <p className="text-sm text-slate-400 mb-5">Choose the project source:</p>
+              <p className="text-sm text-slate-400 mb-5">Choose where this project lives:</p>
               <div className="space-y-2.5">
                 {sources.map((s) => {
                   const Icon = s.icon;
+                  const styles = {
+                    github: {
+                      hover: 'hover:border-slate-500/50 hover:bg-slate-800/40',
+                      icon: 'text-slate-300 bg-slate-800 group-hover:bg-slate-700 group-hover:text-white',
+                    },
+                    figma: {
+                      hover: 'hover:border-purple-500/30 hover:bg-purple-500/5',
+                      icon: 'text-purple-400 bg-purple-500/10 group-hover:bg-purple-500/20',
+                    },
+                    manual: {
+                      hover: 'hover:border-brand-500/30 hover:bg-brand-500/5',
+                      icon: 'text-brand-400 bg-brand-500/10 group-hover:bg-brand-500/20',
+                    },
+                  }[s.id];
                   return (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => selectSource(s.id)}
-                      className="w-full flex items-center gap-4 p-4 rounded-xl bg-surface-900/50 border border-white/5 hover:border-brand-500/30 hover:bg-surface-900 transition-all text-left group"
+                      className={`w-full flex items-center gap-4 p-4 rounded-xl bg-surface-900/50 border border-white/5 ${styles.hover} transition-all text-left group`}
                     >
-                      <div className="w-11 h-11 rounded-xl bg-surface-800 flex items-center justify-center text-slate-400 group-hover:text-brand-400 group-hover:bg-brand-500/10 transition-all">
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all shrink-0 ${styles.icon}`}>
                         <Icon className="w-5 h-5" />
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-white">{s.label}</p>
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-white">{s.label}</p>
                         <p className="text-xs text-slate-500">{s.desc}</p>
                       </div>
+                      <span className="text-slate-600 group-hover:text-slate-300 transition-colors">&rsaquo;</span>
                     </button>
                   );
                 })}
@@ -203,32 +218,34 @@ export default function AddProjectModal({ onClose, onCreated }) {
                             setForm({
                               source: 'github',
                               project_type: 'github',
-                              title: repo.name,
-                              repo_name: repo.name,
+                              title: repo.name.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+                              repo_name: repo.full_name,
                               repo_url: repo.html_url,
                               repo_id: repo.id,
                               demo_url: '',
                               description: repo.description || '',
-                              technologies: '',
+                              technologies: repo.language ? repo.language : '',
                             });
                             setShowManualForm(true);
                           }}
-                          className={`w-full text-left p-3 rounded-xl border transition-all ${
+                          className={`w-full text-left p-3 rounded-xl border transition-all group ${
                             form.repo_id === repo.id
-                              ? 'border-brand-500/40 bg-brand-500/10'
-                              : 'border-white/5 bg-surface-900 hover:border-white/10'
+                              ? 'border-brand-500/50 bg-brand-500/10'
+                              : 'border-white/5 bg-surface-900 hover:border-brand-500/30 hover:bg-surface-900/80'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-medium text-white truncate">{repo.full_name}</span>
+                          <div className="flex items-center gap-2">
+                            <GitBranch className="w-3.5 h-3.5 text-slate-500 group-hover:text-brand-400 transition-colors shrink-0" />
+                            <span className="text-sm font-medium text-white truncate flex-1">{repo.full_name}</span>
                             {repo.language && (
-                              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-800 text-slate-400">
+                              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-700 text-slate-400">
                                 {repo.language}
                               </span>
                             )}
+                            <span className="text-slate-600 group-hover:text-brand-400 transition-colors text-xs shrink-0">&rarr;</span>
                           </div>
                           {repo.description && (
-                            <p className="text-xs text-slate-500 mt-1 line-clamp-1">{repo.description}</p>
+                            <p className="text-xs text-slate-500 mt-1 line-clamp-1 pl-5">{repo.description}</p>
                           )}
                         </button>
                       ))
@@ -430,13 +447,27 @@ function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, cu
   return (
     <BaseForm form={form} onChange={onChange} onSubmit={onSubmit} submitting={submitting}
       onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}>
+
+      {form.repo_name && (
+        <div className="flex items-center gap-2.5 p-3 rounded-xl bg-green-500/10 border border-green-500/20 mb-1">
+          <GitBranch className="w-4 h-4 text-green-400 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs text-green-400 font-semibold">Repository linked</p>
+            <p className="text-xs text-green-300/70 truncate">{form.repo_name}</p>
+          </div>
+          <span className="ml-auto text-green-400 text-sm shrink-0">&check;</span>
+        </div>
+      )}
+
       <div className="flex items-center gap-3 mb-2">
         <div className="w-10 h-10 rounded-xl bg-surface-800 flex items-center justify-center text-brand-400">
           <GitBranch className="w-5 h-5" />
         </div>
         <div>
           <p className="text-sm font-medium text-white">GitHub Project</p>
-          <p className="text-xs text-slate-500">Enter your GitHub project details</p>
+          <p className="text-xs text-slate-500">
+            {form.repo_name ? 'Fill in the details below' : 'Enter your GitHub project details'}
+          </p>
         </div>
       </div>
       <div>

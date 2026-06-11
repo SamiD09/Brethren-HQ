@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import api from '../../services/api';
 import ProjectCard from './ProjectCard';
 import AddProjectModal from './AddProjectModal';
@@ -22,6 +22,8 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -41,12 +43,23 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
     fetchProjects();
   }, [profileUsername]);
 
-  const filteredProjects = (Array.isArray(projects) ? projects : []).filter((p) => {
-    if (filter === 'all') return true;
-    if (filter === 'public') return p.is_public;
-    if (filter === 'private') return !p.is_public;
-    return true;
-  });
+  const filteredProjects = (Array.isArray(projects) ? projects : [])
+    .filter((p) => {
+      if (filter === 'public') return p.is_public;
+      if (filter === 'private') return !p.is_public;
+      return true;
+    })
+    .filter((p) => sourceFilter === 'all' || p.source === sourceFilter)
+    .filter((p) => {
+      if (!searchTerm) return true;
+      const q = searchTerm.toLowerCase();
+      return (
+        (p.title || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q) ||
+        (p.technologies || '').toLowerCase().includes(q) ||
+        (p.repo_name || '').toLowerCase().includes(q)
+      );
+    });
 
   const handleDelete = (project) => {
     setDeleteTarget(project);
@@ -105,10 +118,42 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
         )}
       </div>
 
+      {/* Search + source filter */}
+      <div className="flex flex-col sm:flex-row gap-2 mb-6">
+        <div className="relative flex-1">
+          <input type="text" placeholder="Search projects..." value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-surface-800/50 border border-white/5 rounded-xl pl-4 pr-9 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500/50 transition-colors text-sm" />
+          {searchTerm && (
+            <button type="button" onClick={() => setSearchTerm('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+        <div className="flex gap-1 bg-surface-800/30 rounded-xl p-1 shrink-0">
+          {[
+            { value: 'all', label: 'All' },
+            { value: 'github', label: 'GitHub' },
+            { value: 'figma', label: 'Figma' },
+            { value: 'manual', label: 'Manual' },
+          ].map((opt) => (
+            <button key={opt.value} type="button" onClick={() => setSourceFilter(opt.value)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                sourceFilter === opt.value ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Projects Grid */}
       {filteredProjects.length === 0 ? (
         <div className="text-center py-16 text-slate-500">
-          {isOwner
+          {searchTerm || sourceFilter !== 'all'
+            ? 'No projects match your search.'
+            : isOwner
             ? 'No projects yet. Add your first project!'
             : 'No public projects yet.'}
         </div>

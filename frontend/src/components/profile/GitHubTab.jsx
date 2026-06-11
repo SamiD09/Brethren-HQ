@@ -114,46 +114,48 @@ export default function GitHubTab() {
       )}
 
       {status.connected ? (
-        <div className="glass rounded-2xl p-6 mb-8">
-          <div className="flex items-center gap-4 mb-6">
+        <div className="glass rounded-2xl p-4 mb-6">
+          <div className="flex items-center gap-3">
             {status.github_avatar ? (
               <img
                 src={status.github_avatar}
                 alt={status.github_username}
                 loading="lazy"
-                className="w-16 h-16 rounded-full"
+                className="w-10 h-10 rounded-full shrink-0 ring-2 ring-green-500/30"
               />
             ) : (
-              <div className="w-16 h-16 rounded-full bg-brand-600 flex items-center justify-center">
-                <GitBranch className="w-8 h-8 text-white" />
+              <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center shrink-0">
+                <GitBranch className="w-5 h-5 text-slate-400" />
               </div>
             )}
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-green-400">Connected</span>
-                <span className="text-white font-semibold">@{status.github_username}</span>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0" />
+                <span className="text-sm font-semibold text-white">@{status.github_username}</span>
+                <span className="text-xs text-green-400 font-medium">Connected</span>
               </div>
               {status.public_repos !== undefined && (
-                <p className="text-sm text-slate-400">{status.public_repos} public repositories</p>
+                <p className="text-xs text-slate-500 mt-0.5">{status.public_repos} public repos</p>
               )}
             </div>
-          </div>
 
-          <p className="text-sm text-slate-400 mb-4">
-            Your GitHub link: https://github.com/{status.github_username}
-          </p>
-
-          <div className="flex gap-3">
-            <button onClick={handleConnect}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-600/20 text-brand-400 text-sm font-medium rounded-xl hover:bg-brand-600/30 transition-all">
-              <RefreshCw className="w-4 h-4" />
-              Reconnect
-            </button>
-            <button onClick={() => setShowDisconnectConfirm(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-400 text-sm font-medium rounded-xl hover:bg-red-500/20 transition-all">
-              <Link2Off className="w-4 h-4" />
-              Disconnect
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={handleConnect}
+                title="Reconnect GitHub"
+                className="p-2 rounded-lg text-slate-500 hover:text-brand-400 hover:bg-brand-500/10 transition-all"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setShowDisconnectConfirm(true)}
+                title="Disconnect GitHub"
+                className="p-2 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+              >
+                <Link2Off className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       ) : (

@@ -207,11 +207,88 @@ function EmailChangeForm() {
   );
 }
 
+function NameChangeForm() {
+  const { user } = useContext(AuthContext);
+  const [nameForm, setNameForm] = useState({ first_name: '', last_name: '', username: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      setNameForm({
+        first_name: user.first_name || '',
+        last_name: user.last_name || '',
+        username: user.username || '',
+      });
+    }
+  }, [user]);
+
+  const handleNameChange = (e) => {
+    setNameForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleNameSubmit = async (e) => {
+    e.preventDefault();
+    if (!nameForm.username.trim()) {
+      setError('Username is required');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      await api.patch('/auth/user/', {
+        first_name: nameForm.first_name,
+        last_name: nameForm.last_name,
+        username: nameForm.username,
+      });
+      setSuccess('Updated successfully!');
+    } catch (err) {
+      const data = err.response?.data;
+      setError(data ? Object.values(data).flat().join(' ') : 'Failed to update');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleNameSubmit} className="space-y-3">
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl">{error}</div>
+      )}
+      {success && (
+        <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs p-3 rounded-xl">{success}</div>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs text-slate-400 mb-1">First Name</label>
+          <input type="text" name="first_name" value={nameForm.first_name} onChange={handleNameChange} placeholder="First"
+            className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
+        </div>
+        <div>
+          <label className="block text-xs text-slate-400 mb-1">Last Name</label>
+          <input type="text" name="last_name" value={nameForm.last_name} onChange={handleNameChange} placeholder="Last"
+            className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
+        </div>
+      </div>
+      <div>
+        <label className="block text-xs text-slate-400 mb-1">Username <span className="text-slate-600">(changes your /profile/... URL)</span></label>
+        <input type="text" name="username" value={nameForm.username} onChange={handleNameChange} required placeholder="username"
+          className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
+      </div>
+      <button type="submit" disabled={saving}
+        className="px-5 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
+        {saving ? 'Saving...' : 'Save Name & Username'}
+      </button>
+    </form>
+  );
+}
+
 export default function SettingsTab() {
   const { profile, updateProfile, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState('profile');
-  const [hoveredSection, setHoveredSection] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -237,6 +314,9 @@ export default function SettingsTab() {
     portfolio_url: '', portfolio_public: true,
     twitter_url: '', twitter_public: true,
     linkedin_url: '', linkedin_public: true,
+    whatsapp_number: '', whatsapp_public: false,
+    contact_email: '', contact_email_public: true,
+    location: '', location_public: true,
     is_public: true, show_projects: true,
     theme: 'light', notifications_enabled: true,
   });
@@ -257,6 +337,12 @@ export default function SettingsTab() {
         twitter_public: profile.twitter_public ?? true,
         linkedin_url: profile.linkedin_url || '',
         linkedin_public: profile.linkedin_public ?? true,
+        whatsapp_number: profile.whatsapp_number || '',
+        whatsapp_public: profile.whatsapp_public ?? false,
+        contact_email: profile.contact_email || '',
+        contact_email_public: profile.contact_email_public ?? true,
+        location: profile.location || '',
+        location_public: profile.location_public ?? true,
         is_public: profile.is_public ?? true,
         show_projects: profile.show_projects ?? true,
         theme: profile.theme || 'light',
@@ -329,30 +415,35 @@ export default function SettingsTab() {
         <div className="flex md:flex-col gap-1 md:w-44 shrink-0">
           {/* Mobile: horizontal row of icons */}
           <div className="md:hidden">
-            <div className="flex gap-1 overflow-x-auto no-scrollbar p-1 bg-surface-800/30 rounded-xl">
+            <div className="flex gap-1 overflow-x-auto pb-1 px-1 bg-surface-800/30 rounded-xl no-scrollbar">
               {sections.map((sec) => {
                 const Icon = sec.icon;
                 const isActive = activeSection === sec.id;
+                const shortLabel = {
+                  profile: 'Profile',
+                  social: 'Social',
+                  connectors: 'Apps',
+                  account: 'Account',
+                  privacy: 'Privacy',
+                  preferences: 'Prefs',
+                  danger: 'Danger',
+                }[sec.id] || sec.label;
                 return (
                   <button
                     key={sec.id}
                     type="button"
                     onClick={() => setActiveSection(sec.id)}
-                    onMouseEnter={() => setHoveredSection(sec.id)}
-                    onMouseLeave={() => setHoveredSection(null)}
-                    className={`flex items-center justify-center p-2.5 rounded-lg transition-all ${
-                      isActive ? 'bg-brand-600 text-white' : 'text-slate-500 hover:text-white hover:bg-white/5'
+                    className={`flex flex-col items-center gap-0.5 px-2 py-2 rounded-lg transition-all shrink-0 min-w-[50px] ${
+                      isActive
+                        ? 'bg-brand-600 text-white'
+                        : 'text-slate-500 hover:text-white hover:bg-white/5'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
+                    <span className="text-[9px] font-medium leading-tight">{shortLabel}</span>
                   </button>
                 );
               })}
-            </div>
-            <div className="h-5 flex items-center justify-center mt-1">
-              <span className="text-[11px] text-slate-400 transition-all duration-200">
-                {hoveredSection ? sections.find((s) => s.id === hoveredSection)?.label : ''}
-              </span>
             </div>
           </div>
           {/* Desktop: vertical labeled tabs */}
@@ -445,6 +536,50 @@ export default function SettingsTab() {
                     </label>
                   </div>
                 ))}
+
+                <div className="h-px bg-white/5 my-2" />
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Contact & Location</p>
+
+                <div className="flex items-start gap-3">
+                  <div className="flex-1">
+                    <label className="block text-xs font-medium text-slate-400 mb-1">WhatsApp Number</label>
+                    <input type="tel" name="whatsapp_number" value={form.whatsapp_number} onChange={handleChange} placeholder="+2348012345678"
+                      className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm" />
+                    <p className="text-xs text-slate-600 mt-0.5">Include country code (e.g. +234...)</p>
+                  </div>
+                  <label className="flex items-center gap-2 mt-6 shrink-0 cursor-pointer">
+                    <input type="checkbox" name="whatsapp_public" checked={form.whatsapp_public} onChange={handleChange}
+                      className="w-4 h-4 rounded border-white/10 bg-surface-800 text-brand-600 focus:ring-brand-500" />
+                    <span className="text-xs text-slate-400">Public</span>
+                  </label>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="flex-1">
+                    <label className="block text-xs font-medium text-slate-400 mb-1">Contact Email</label>
+                    <input type="email" name="contact_email" value={form.contact_email} onChange={handleChange} placeholder="hello@yourdomain.com"
+                      className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm" />
+                    <p className="text-xs text-slate-600 mt-0.5">Shown on profile (not your login email)</p>
+                  </div>
+                  <label className="flex items-center gap-2 mt-6 shrink-0 cursor-pointer">
+                    <input type="checkbox" name="contact_email_public" checked={form.contact_email_public} onChange={handleChange}
+                      className="w-4 h-4 rounded border-white/10 bg-surface-800 text-brand-600 focus:ring-brand-500" />
+                    <span className="text-xs text-slate-400">Public</span>
+                  </label>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="flex-1">
+                    <label className="block text-xs font-medium text-slate-400 mb-1">Location</label>
+                    <input type="text" name="location" value={form.location} onChange={handleChange} placeholder="Lagos, Nigeria"
+                      className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm" />
+                  </div>
+                  <label className="flex items-center gap-2 mt-6 shrink-0 cursor-pointer">
+                    <input type="checkbox" name="location_public" checked={form.location_public} onChange={handleChange}
+                      className="w-4 h-4 rounded border-white/10 bg-surface-800 text-brand-600 focus:ring-brand-500" />
+                    <span className="text-xs text-slate-400">Public</span>
+                  </label>
+                </div>
               </div>
             </section>
           )}
@@ -490,6 +625,11 @@ export default function SettingsTab() {
             <section>
               <h3 className="text-lg font-bold text-white mb-4">Account</h3>
               <div className="space-y-4">
+                {/* Change Name & Username */}
+                <div className="glass rounded-2xl p-6">
+                  <h4 className="text-sm font-semibold text-white mb-4">Name & Username</h4>
+                  <NameChangeForm />
+                </div>
                 {/* Change Password */}
                 <div className="glass rounded-2xl p-6">
                   <h4 className="text-sm font-semibold text-white mb-4">Change Password</h4>

@@ -18,7 +18,7 @@ const SOURCE_LABELS = {
 
 function TechChip({ name }) {
   return (
-    <span className="px-3 py-1.5 rounded-lg bg-surface-800 border border-white/5 text-slate-300 text-sm font-medium hover:border-brand-500/30 hover:text-brand-300 transition-all">
+    <span className="px-3 py-1.5 rounded-lg bg-brand-500/10 border border-brand-500/20 text-brand-300 text-sm font-medium hover:bg-brand-500/15 transition-all">
       {name.trim()}
     </span>
   );
@@ -77,11 +77,20 @@ export default function ProjectDetailPage() {
   const isCustomType = projectType && !['web', 'mobile', 'api', 'cli', 'design', 'docs', 'other', 'github', 'figma'].includes(projectType);
 
   return (
-    <div className="py-24 md:py-32 max-w-6xl mx-auto px-6 sm:px-8 lg:px-16">
+    <div className="py-16 md:py-24 max-w-6xl mx-auto px-6 sm:px-8 lg:px-16">
       {/* Back button */}
-      <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-6 transition-colors">
+      <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-2 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
+      {project.owner && (
+        <p className="text-xs text-slate-600 mb-6">
+          <Link to={`/profile/${project.owner.username}`} className="hover:text-brand-400 transition-colors text-slate-500">
+            @{project.owner.username}
+          </Link>
+          {' / '}
+          <span className="text-slate-400">{project.title || project.repo_name}</span>
+        </p>
+      )}
 
       <div className="max-w-5xl mx-auto">
         {/* Hero with OG Image */}
@@ -92,12 +101,19 @@ export default function ProjectDetailPage() {
               <div className="absolute inset-0 bg-gradient-to-t from-surface-900 via-surface-900/30 to-transparent" />
             </div>
           ) : (
-            <div className="aspect-video bg-surface-800 flex items-center justify-center">
-              <Globe className="w-20 h-20 text-slate-700" />
+            <div className="aspect-video bg-gradient-to-br from-surface-800 to-surface-900 flex flex-col items-center justify-center gap-3">
+              <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                project.source === 'github' ? 'bg-slate-800 text-slate-500' :
+                project.source === 'figma' ? 'bg-purple-500/10 text-purple-400' :
+                'bg-brand-500/10 text-brand-400'
+              }`}>
+                <SourceIcon className="w-8 h-8" />
+              </div>
+              <p className="text-xs text-slate-600">{SOURCE_LABELS[project.source] || 'Project'}</p>
             </div>
           )}
 
-          <div className="p-8 md:p-10">
+          <div className="p-5 md:p-10">
             {/* Badges row */}
             <div className="flex flex-wrap items-center gap-2 mb-4">
               {project.source && (
@@ -118,14 +134,18 @@ export default function ProjectDetailPage() {
               )}
             </div>
 
-            <h1 className="font-[family-name:var(--font-display)] text-3xl md:text-5xl font-bold text-white mb-4">
+            <h1 className="font-[family-name:var(--font-display)] text-2xl md:text-4xl font-bold text-white mb-4">
               {project.title || project.repo_name || 'Untitled Project'}
             </h1>
 
             {/* Owner */}
-            <Link to={`/profile/${project.owner.username}`} className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-brand-300 transition-colors mb-6">
-              <User className="w-4 h-4" />
-              by <span className="font-semibold">{project.owner.username}</span>
+            <Link
+              to={`/profile/${project.owner.username}`}
+              className="inline-flex items-center gap-2 mb-5 px-3 py-1.5 rounded-full bg-surface-800/60 border border-white/5 hover:border-brand-500/30 hover:text-brand-300 transition-all text-sm text-slate-400"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>by</span>
+              <span className="font-semibold text-white">{project.owner.username}</span>
             </Link>
 
             {/* Meta row */}
@@ -174,7 +194,7 @@ export default function ProjectDetailPage() {
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white mb-4">Links</h3>
               <div className="space-y-3">
                 {project.repo_url && (
-                  <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
+                  <a href={project.repo_url} target="_blank" rel="noreferrer" title={project.repo_url} className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
                     <GitBranch className="w-5 h-5 text-slate-400 group-hover:text-brand-400" />
                     <div>
                       <p className="text-sm font-medium text-white">Repository</p>
@@ -184,7 +204,7 @@ export default function ProjectDetailPage() {
                   </a>
                 )}
                 {project.demo_url && (
-                  <a href={project.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
+                  <a href={project.demo_url} target="_blank" rel="noreferrer" title={project.demo_url} className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
                     <ExternalLink className="w-5 h-5 text-slate-400 group-hover:text-brand-400" />
                     <div>
                       <p className="text-sm font-medium text-white">Live Demo</p>
