@@ -31,8 +31,7 @@ class Profile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.user.username)
+        self.slug = slugify(self.user.username)
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -85,6 +84,11 @@ class Project(models.Model):
     is_public = models.BooleanField(default=True, help_text="Public/Private visibility")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if not self.title and self.repo_name:
+            self.title = self.repo_name.replace('-', ' ').replace('_', ' ').title()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title or self.repo_name or f"Project {self.id}"
