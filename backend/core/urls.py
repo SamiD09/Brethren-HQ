@@ -32,7 +32,7 @@ if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
-# Catch-all: serve SPA index.html for all non-API routes (production)
+# Catch-all: serve SPA index.html for non-API, non-admin, non-account routes (production)
 urlpatterns += [
-    re_path(r'^(?!api/).*$', views.spa_view, name='spa'),
+    re_path(r'^(?!(api/|admin/|accounts/)).*$', views.spa_view, name='spa'),
 ]
