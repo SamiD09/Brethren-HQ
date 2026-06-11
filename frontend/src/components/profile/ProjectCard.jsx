@@ -1,28 +1,33 @@
-import { ExternalLink, GitBranch, Edit3, Trash2, Globe } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, GitBranch, Edit3, Trash2, Globe, ArrowRight } from 'lucide-react';
 import { BADGE_MAP, BADGE_LABEL } from '../../utils/badges';
 
 export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
   return (
     <div className="glass rounded-2xl overflow-hidden group card-hover">
-      {/* Preview Image */}
-      <div className="aspect-video bg-surface-800 flex items-center justify-center overflow-hidden">
-        {project.og_image_url ? (
-          <img
-            src={project.og_image_url}
-            alt={project.title || project.repo_name}
-            loading="lazy"
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <Globe className="w-10 h-10 text-slate-600" />
-        )}
-      </div>
+      <Link to={`/project/${project.id}`}>
+        {/* Preview Image */}
+        <div className="aspect-video bg-surface-800 flex items-center justify-center overflow-hidden">
+          {project.og_image_url ? (
+            <img
+              src={project.og_image_url}
+              alt={project.title || project.repo_name}
+              loading="lazy"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+          ) : (
+            <Globe className="w-10 h-10 text-slate-600" />
+          )}
+        </div>
+      </Link>
 
       <div className="p-5">
         <div className="flex items-start justify-between gap-3 mb-2">
-          <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white truncate">
-            {project.title || project.repo_name || 'Untitled Project'}
-          </h3>
+          <Link to={`/project/${project.id}`} className="min-w-0">
+            <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white truncate hover:text-brand-300 transition-colors">
+              {project.title || project.repo_name || 'Untitled Project'}
+            </h3>
+          </Link>
           <div className="flex items-center gap-1.5 shrink-0">
             {project.project_type && (
               <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${BADGE_MAP[project.project_type] || BADGE_MAP.other}`}>
@@ -47,6 +52,21 @@ export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
           </p>
         )}
 
+        {project.technologies && (
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {project.technologies.split(',').slice(0, 3).map((tech, i) => (
+              <span key={i} className="px-2 py-0.5 rounded-md bg-surface-800 text-slate-400 text-[11px] font-medium">
+                {tech.trim()}
+              </span>
+            ))}
+            {project.technologies.split(',').length > 3 && (
+              <span className="px-2 py-0.5 rounded-md bg-surface-800 text-slate-500 text-[11px]">
+                +{project.technologies.split(',').length - 3}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Links */}
         <div className="flex items-center gap-3 mb-4">
           {project.repo_url && (
@@ -55,6 +75,7 @@ export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
               target="_blank"
               rel="noreferrer"
               className="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 text-xs"
+              onClick={(e) => e.stopPropagation()}
             >
               <GitBranch className="w-3.5 h-3.5" />
               Repository
@@ -66,11 +87,15 @@ export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
               target="_blank"
               rel="noreferrer"
               className="text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1.5 text-xs"
+              onClick={(e) => e.stopPropagation()}
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Live Demo
             </a>
           )}
+          <Link to={`/project/${project.id}`} className="ml-auto text-slate-500 hover:text-brand-400 transition-colors">
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
         {/* Owner-only actions */}

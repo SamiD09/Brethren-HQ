@@ -30,6 +30,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
     repo_id: null,
     demo_url: '',
     description: '',
+    technologies: '',
   });
 
   const resetForm = (source) => {
@@ -43,6 +44,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
       repo_id: null,
       demo_url: '',
       description: '',
+      technologies: '',
     });
   };
 
@@ -388,6 +390,13 @@ function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, cust
         <input type="url" name="demo_url" value={form.demo_url} onChange={onChange}
           className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm"
           placeholder="https://my-project.vercel.app" />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-slate-300 mb-1.5">Technologies <span className="text-slate-500 font-normal">(comma separated)</span></label>
+        <input type="text" name="technologies" value={form.technologies} onChange={onChange}
+          className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm"
+          placeholder="e.g. React, Django, PostgreSQL, TailwindCSS" />
       </div>
 
       <div>

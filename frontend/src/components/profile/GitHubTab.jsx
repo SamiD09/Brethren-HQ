@@ -1,19 +1,26 @@
 import { useState, useEffect } from 'react';
-import { GitBranch, Link2Off, RefreshCw, AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { GitBranch, Link2Off, RefreshCw, AlertCircle, ExternalLink, Globe, FolderGit2, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 import ConfirmationModal from '../shared/ConfirmationModal';
+import { BADGE_MAP, BADGE_LABEL } from '../../utils/badges';
 
 export default function GitHubTab() {
   const [status, setStatus] = useState({ connected: false });
   const [loading, setLoading] = useState(true);
   const [tokenError, setTokenError] = useState('');
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
+  const [githubProjects, setGithubProjects] = useState([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
 
   const fetchStatus = async () => {
     try {
       const res = await api.get('/github/status/');
       setStatus(res.data);
       setTokenError('');
+      if (res.data.connected) {
+        fetchGithubProjects();
+      }
     } catch (err) {
       if (err.response?.status === 403) {
         setTokenError('Your GitHub token has expired or lacks required permissions. Please reconnect.');
@@ -22,6 +29,19 @@ export default function GitHubTab() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchGithubProjects = async () => {
+    setLoadingProjects(true);
+    try {
+      const res = await api.get('/projects/my_projects/');
+      const allProjects = res.data.results || res.data || [];
+      setGithubProjects(allProjects.filter(p => p.source === 'github'));
+    } catch (err) {
+      console.error('Failed to fetch GitHub projects', err);
+    } finally {
+      setLoadingProjects(false);
     }
   };
 
@@ -42,6 +62,7 @@ export default function GitHubTab() {
     try {
       await api.post('/github/disconnect/');
       setStatus({ connected: false });
+      setGithubProjects([]);
       setShowDisconnectConfirm(false);
     } catch (err) {
       console.error('Failed to disconnect GitHub', err);
@@ -93,7 +114,7 @@ export default function GitHubTab() {
       )}
 
       {status.connected ? (
-        <div className="glass rounded-2xl p-6">
+        <div className="glass rounded-2xl p-6 mb-8">
           <div className="flex items-center gap-4 mb-6">
             {status.github_avatar ? (
               <img
@@ -136,7 +157,7 @@ export default function GitHubTab() {
           </div>
         </div>
       ) : (
-        <div className="glass rounded-2xl p-8 text-center">
+        <div className="glass rounded-2xl p-8 text-center mb-8">
           <div className="w-16 h-16 rounded-full bg-surface-800 flex items-center justify-center mx-auto mb-4">
             <GitBranch className="w-8 h-8 text-slate-500" />
           </div>
@@ -150,6 +171,52 @@ export default function GitHubTab() {
             <GitBranch className="w-4 h-4" />
             Connect GitHub Account
           </button>
+        </div>
+      )}
+
+      {/* GitHub-sourced projects */}
+      {status.connected && (
+        <div>
+          <div className="flex items-center gap-3 mb-4">
+            <FolderGit2 className="w-5 h-5 text-brand-400" />
+            <h4 className="text-base font-bold text-white">GitHub Projects</h4>
+          </div>
+
+          {loadingProjects ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+            </div>
+          ) : githubProjects.length === 0 ? (
+            <div className="glass rounded-2xl p-8 text-center">
+              <Globe className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+              <p className="text-sm text-slate-500">No GitHub-sourced projects yet.</p>
+              <p className="text-xs text-slate-600 mt-1">Import a repository when adding a new project.</p>
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-4">
+              {githubProjects.map((project) => (
+                <Link key={project.id} to={`/project/${project.id}`} className="glass rounded-2xl p-5 card-hover group block">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <h5 className="font-[family-name:var(--font-display)] text-sm font-bold text-white truncate group-hover:text-brand-300 transition-colors">
+                      {project.title || project.repo_name}
+                    </h5>
+                    {project.project_type && (
+                      <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${BADGE_MAP[project.project_type] || BADGE_MAP.other}`}>
+                        {BADGE_LABEL[project.project_type] || project.project_type}
+                      </span>
+                    )}
+                  </div>
+                  {project.description && (
+                    <p className="text-xs text-slate-500 line-clamp-2 mb-3">{project.description}</p>
+                  )}
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <GitBranch className="w-3 h-3" />
+                    <span className="truncate">{project.repo_name || project.repo_url}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

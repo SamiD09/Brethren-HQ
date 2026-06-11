@@ -16,6 +16,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
     repo_url: project.repo_url || '',
     demo_url: project.demo_url || '',
     description: project.description || '',
+    technologies: project.technologies || '',
     is_public: project.is_public ?? true,
   });
   const [customType, setCustomType] = useState(isCustomType ? project.project_type : '');
@@ -158,6 +159,12 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
           <label className="block text-sm font-medium text-slate-300 mb-1.5">Demo URL <span className="text-slate-500 font-normal">(optional)</span></label>
           <input type="url" name="demo_url" value={form.demo_url} onChange={handleChange} className={inputClass('demo_url')} />
           {errors.demo_url && <p className="text-xs text-red-400 mt-1">{errors.demo_url}</p>}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-1.5">Technologies <span className="text-slate-500 font-normal">(comma separated)</span></label>
+          <input type="text" name="technologies" value={form.technologies} onChange={handleChange} className={inputClass('technologies')}
+            placeholder="e.g. React, Django, PostgreSQL, TailwindCSS" />
         </div>
 
         <div>

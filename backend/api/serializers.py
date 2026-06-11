@@ -123,6 +123,7 @@ class ProjectListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'description', 'repo_name', 'repo_url',
             'source', 'project_type', 'og_image_url', 'demo_url',
+            'technologies',
             'owner',
         ]
 
@@ -140,7 +141,7 @@ class ProjectSerializer(serializers.ModelSerializer):
         model = Project
         fields = [
             'id', 'owner', 'source', 'project_type', 'repo_name', 'repo_url', 'repo_id',
-            'demo_url', 'og_image_url', 'title', 'description',
+            'demo_url', 'og_image_url', 'title', 'description', 'technologies',
             'is_public', 'created_at', 'updated_at',
         ]
         read_only_fields = ['owner', 'created_at', 'updated_at', 'og_image_url']

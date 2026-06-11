@@ -9,6 +9,7 @@ import Footer from './components/Footer';
 const BrothersPage = lazy(() => import('./pages/BrothersPage'));
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'));
 
 function PageFallback() {
   return (
@@ -76,6 +77,13 @@ export default function App() {
             <Route path="/projects" element={
               <Layout>
                 <ProjectsPage />
+              </Layout>
+            } />
+
+            {/* Project Detail - Public */}
+            <Route path="/project/:projectId" element={
+              <Layout>
+                <ProjectDetailPage />
               </Layout>
             } />
 

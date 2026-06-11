@@ -81,6 +81,7 @@ class Project(models.Model):
     og_image_url = models.URLField(blank=True, help_text="Cached OG image from demo URL")
     title = models.CharField(max_length=200, blank=True, help_text="Project title (auto-filled from repo if blank)")
     description = models.TextField(blank=True)
+    technologies = models.CharField(max_length=500, blank=True, help_text="Comma separated technologies used")
     is_public = models.BooleanField(default=True, help_text="Public/Private visibility")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

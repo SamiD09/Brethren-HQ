@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, GitBranch, Code2, Globe } from 'lucide-react';
+import { ExternalLink, GitBranch, Code2, Globe, ArrowRight, Loader2 } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 
@@ -93,7 +93,7 @@ export default function ProjectsPage() {
           <>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {projects.map((project) => (
-                <div key={project.id} className="glass rounded-2xl overflow-hidden card-hover">
+                <Link key={project.id} to={`/project/${project.id}`} className="glass rounded-2xl overflow-hidden card-hover group block">
                   {/* Preview Image */}
                   <div className="aspect-video bg-surface-800 flex items-center justify-center overflow-hidden">
                     {project.og_image_url ? (
@@ -101,7 +101,7 @@ export default function ProjectsPage() {
                         src={project.og_image_url}
                         alt={project.title || project.repo_name}
                         loading="lazy"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
                       <Globe className="w-10 h-10 text-slate-600" />
@@ -110,7 +110,7 @@ export default function ProjectsPage() {
 
                   <div className="p-6">
                     <div className="flex items-start justify-between gap-2 mb-1">
-                      <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-white truncate">
+                      <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-white truncate group-hover:text-brand-300 transition-colors">
                         {project.title || project.repo_name || 'Untitled'}
                       </h3>
                       {project.project_type && (
@@ -119,23 +119,38 @@ export default function ProjectsPage() {
                         </span>
                       )}
                     </div>
-                    <Link to={`/profile/${project.owner.username}`} className="text-sm text-brand-300 hover:text-brand-200 transition-colors mb-3 block">by {project.owner.username}</Link>
+                    <p className="text-sm text-brand-300 mb-1">by {project.owner.username}</p>
+                    {project.technologies && (
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {project.technologies.split(',').slice(0, 3).map((tech, i) => (
+                          <span key={i} className="px-2 py-0.5 rounded-md bg-surface-800 text-slate-400 text-[11px] font-medium">
+                            {tech.trim()}
+                          </span>
+                        ))}
+                        {project.technologies.split(',').length > 3 && (
+                          <span className="px-2 py-0.5 rounded-md bg-surface-800 text-slate-500 text-[11px]">
+                            +{project.technologies.split(',').length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <p className="text-slate-400 text-sm flex-1 mb-6 line-clamp-2">{project.description}</p>
 
                     <div className="flex items-center gap-4 pt-4 border-t border-white/5">
                       {project.repo_url && (
-                        <a href={project.repo_url} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 text-sm">
+                        <a href={project.repo_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 text-sm">
                           <GitBranch className="w-4 h-4" /> Code
                         </a>
                       )}
                       {project.demo_url && (
-                        <a href={project.demo_url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1.5 text-sm">
+                        <a href={project.demo_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1.5 text-sm">
                           <ExternalLink className="w-4 h-4" /> Live Demo
                         </a>
                       )}
+                      <ArrowRight className="w-4 h-4 text-slate-500 ml-auto group-hover:text-brand-400 transition-colors" />
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
 
