@@ -1,7 +1,31 @@
+import logging
 from rest_framework import serializers
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 from allauth.socialaccount.models import SocialAccount
 from .models import Profile, Project
+
+logger = logging.getLogger(__name__)
+
+
+class AvatarUploadSerializer(serializers.Serializer):
+    file = serializers.ImageField(required=True)
+
+    def validate_file(self, file):
+        from django.conf import settings
+        if file.content_type not in settings.ALLOWED_IMAGE_TYPES:
+            raise serializers.ValidationError("Only JPEG, PNG, and WebP images allowed")
+        if file.size > settings.MAX_AVATAR_SIZE:
+            raise serializers.ValidationError("File size exceeds 5MB")
+        try:
+            from django.core.files.images import get_image_dimensions
+            width, height = get_image_dimensions(file)
+            if width > 4000 or height > 4000:
+                raise serializers.ValidationError("Image dimensions too large (max 4000x4000)")
+        except Exception:
+            raise serializers.ValidationError("Cannot read image dimensions")
+        return file
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -29,6 +53,50 @@ class ProfileSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
         read_only_fields = ['slug', 'user', 'created_at', 'updated_at']
+
+    def validate_bio(self, value):
+        if value and len(value) > 500:
+            raise serializers.ValidationError("Bio cannot exceed 500 characters")
+        return value
+
+    def validate_skills(self, value):
+        if not value:
+            return value
+        skills = [s.strip() for s in value.split(',') if s.strip()]
+        if len(skills) > 20:
+            raise serializers.ValidationError("Cannot have more than 20 skills")
+        return ', '.join(skills)
+
+    def validate_github_url(self, value):
+        if not value:
+            return value
+        if 'github.com' not in value.lower():
+            raise serializers.ValidationError("Must be a valid GitHub URL")
+        return value
+
+    def validate_portfolio_url(self, value):
+        if not value:
+            return value
+        validator = URLValidator(schemes=['https', 'http'])
+        try:
+            validator(value)
+        except DjangoValidationError:
+            raise serializers.ValidationError("Invalid URL format")
+        return value
+
+    def validate_twitter_url(self, value):
+        if not value:
+            return value
+        if 'twitter.com' not in value.lower() and 'x.com' not in value.lower():
+            raise serializers.ValidationError("Must be a valid Twitter/X URL")
+        return value
+
+    def validate_linkedin_url(self, value):
+        if not value:
+            return value
+        if 'linkedin.com' not in value.lower():
+            raise serializers.ValidationError("Must be a valid LinkedIn URL")
+        return value
 
     def get_github_connected(self, obj):
         return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
@@ -145,3 +213,40 @@ class ProjectSerializer(serializers.ModelSerializer):
             'is_public', 'created_at', 'updated_at',
         ]
         read_only_fields = ['owner', 'created_at', 'updated_at', 'og_image_url']
+
+    def validate_title(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("Title is required")
+        if len(value) > 200:
+            raise serializers.ValidationError("Title cannot exceed 200 characters")
+        return value
+
+    def validate_repo_url(self, value):
+        if not value:
+            return value
+        if not value.startswith('https://'):
+            raise serializers.ValidationError("Repository URL must use HTTPS")
+        return value
+
+    def validate_demo_url(self, value):
+        if not value:
+            return value
+        validator = URLValidator(schemes=['https'])
+        try:
+            validator(value)
+        except DjangoValidationError:
+            raise serializers.ValidationError("Demo URL must be HTTPS")
+        return value
+
+    def validate_description(self, value):
+        if value and len(value) > 1000:
+            raise serializers.ValidationError("Description cannot exceed 1000 characters")
+        return value
+
+    def validate_technologies(self, value):
+        if not value:
+            return value
+        techs = [t.strip() for t in value.split(',') if t.strip()]
+        if len(techs) > 30:
+            raise serializers.ValidationError("Cannot have more than 30 technologies")
+        return ', '.join(techs)

@@ -4,9 +4,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     ProfileViewSet, ProjectViewSet,
     GitHubStatusView, GitHubDisconnectView, GitHubReposView,
-    GitHubOAuthConnectView,
+    GitHubOAuthConnectView, AvatarUploadView,
     fetch_og_image,
-    upload_avatar,
 )
 
 router = DefaultRouter()
@@ -27,7 +26,7 @@ urlpatterns = [
     path('preview/og-image/', fetch_og_image, name='og-image'),
 
     # File Upload
-    path('upload/avatar/', upload_avatar, name='upload-avatar'),
+    path('upload/avatar/', AvatarUploadView.as_view(), name='upload-avatar'),
 
     path('', include(router.urls)),
 ]

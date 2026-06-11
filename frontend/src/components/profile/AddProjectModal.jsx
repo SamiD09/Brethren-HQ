@@ -200,16 +200,18 @@ export default function AddProjectModal({ onClose, onCreated }) {
                           key={repo.id}
                           type="button"
                           onClick={() => {
-                            setForm((prev) => ({
-                              ...prev,
+                            setForm({
                               source: 'github',
                               project_type: 'github',
                               title: repo.name,
                               repo_name: repo.name,
                               repo_url: repo.html_url,
                               repo_id: repo.id,
-                              description: prev.description || repo.description || '',
-                            }));
+                              demo_url: '',
+                              description: repo.description || '',
+                              technologies: '',
+                            });
+                            setShowManualForm(true);
                           }}
                           className={`w-full text-left p-3 rounded-xl border transition-all ${
                             form.repo_id === repo.id

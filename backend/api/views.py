@@ -1,14 +1,12 @@
+import logging
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlencode
-import os
-import uuid
 from django.db import models
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.contrib.auth import login as django_login
 from rest_framework import viewsets, filters, status, generics
-from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.pagination import PageNumberPagination
@@ -19,9 +17,12 @@ from allauth.socialaccount.models import SocialAccount
 from .models import Profile, Project
 from .serializers import (
     ProfileSerializer, ProfilePublicSerializer, ProfileListSerializer,
-    ProjectSerializer, ProjectListSerializer,
+    ProjectSerializer, ProjectListSerializer, AvatarUploadSerializer,
 )
 from .permissions import IsOwnerOrReadOnly, IsProfileOwnerOrReadOnly
+from .throttles import GitHubReposThrottle, OGImageThrottle, FileUploadThrottle
+
+logger = logging.getLogger(__name__)
 
 
 class StandardPagination(PageNumberPagination):
@@ -181,6 +182,42 @@ class ProjectViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
+class AvatarUploadView(generics.GenericAPIView):
+    """Upload profile avatar to Cloudinary"""
+    permission_classes = [IsAuthenticated]
+    serializer_class = AvatarUploadSerializer
+    throttle_classes = [FileUploadThrottle]
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            import cloudinary.uploader
+            file = serializer.validated_data['file']
+            result = cloudinary.uploader.upload(
+                file,
+                folder='brethren-hq/avatars',
+                resource_type='auto',
+                quality='auto',
+                fetch_format='auto',
+                width=400,
+                height=400,
+                crop='fill',
+                gravity='face',
+                tags=['avatar', request.user.username],
+            )
+            url = result['secure_url']
+            profile = get_object_or_404(Profile, user=request.user)
+            profile.avatar = url
+            profile.save(update_fields=['avatar'])
+            logger.info(f"Avatar uploaded for user {request.user.username}")
+            return Response({'url': url, 'message': 'Avatar uploaded successfully'}, status=status.HTTP_200_OK)
+        except Exception as e:
+            logger.error(f"Avatar upload failed for user {request.user.username}: {str(e)}", exc_info=True)
+            return Response({'detail': f'Upload failed: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+
 class GitHubStatusView(generics.GenericAPIView):
     """Check if the current user has GitHub connected via Allauth"""
     permission_classes = [IsAuthenticated]
@@ -224,6 +261,7 @@ class GitHubDisconnectView(generics.GenericAPIView):
 class GitHubReposView(generics.GenericAPIView):
     """Fetch user's public repos from GitHub API"""
     permission_classes = [IsAuthenticated]
+    throttle_classes = [GitHubReposThrottle]
 
     def get(self, request):
         try:
@@ -231,51 +269,91 @@ class GitHubReposView(generics.GenericAPIView):
                 user=request.user,
                 provider='github'
             )
-            access_token = social_account.socialtoken_set.first()
-            if not access_token:
-                return Response(
-                    {'detail': 'GitHub token not found'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            headers = {
-                'Authorization': f'Bearer {access_token.token}',
-                'Accept': 'application/vnd.github.v3+json',
-            }
-            response = requests.get(
-                'https://api.github.com/user/repos?per_page=100&sort=updated',
-                headers=headers
-            )
-            if response.status_code == 403:
-                return Response(
-                    {'detail': 'GitHub token is missing required scope (public_repo). Reconnect GitHub to update permissions.'},
-                    status=403
-                )
-            if response.status_code != 200:
-                return Response(
-                    {'detail': f'GitHub API error: {response.status_code}'},
-                    status=response.status_code
-                )
-
-            repos = [
-                {
-                    'id': repo['id'],
-                    'name': repo['name'],
-                    'full_name': repo['full_name'],
-                    'html_url': repo['html_url'],
-                    'description': repo['description'] or '',
-                    'language': repo['language'],
-                    'updated_at': repo['updated_at'],
-                }
-                for repo in response.json()
-            ]
-            return Response(repos)
-
         except SocialAccount.DoesNotExist:
             return Response(
-                {'detail': 'GitHub not connected'},
+                {'detail': 'GitHub not connected', 'code': 'GITHUB_NOT_CONNECTED'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+        access_token = social_account.socialtoken_set.first()
+        if not access_token:
+            return Response(
+                {
+                    'detail': 'GitHub token not found. Please reconnect.',
+                    'code': 'TOKEN_NOT_FOUND',
+                    'reconnect_url': request.build_absolute_uri('/api/github/connect/'),
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        headers = {
+            'Authorization': f'Bearer {access_token.token}',
+            'Accept': 'application/vnd.github.v3+json',
+        }
+
+        try:
+            response = requests.get(
+                'https://api.github.com/user/repos?per_page=100&sort=updated',
+                headers=headers,
+                timeout=10
+            )
+        except requests.exceptions.Timeout:
+            logger.warning(f"GitHub API timeout for user {request.user.username}")
+            return Response(
+                {'detail': 'GitHub API timeout. Please try again.', 'code': 'GITHUB_TIMEOUT'},
+                status=status.HTTP_504_GATEWAY_TIMEOUT
+            )
+        except requests.exceptions.ConnectionError as e:
+            logger.warning(f"GitHub connection error for user {request.user.username}: {str(e)}")
+            return Response(
+                {'detail': 'Cannot reach GitHub. Check your connection.', 'code': 'GITHUB_UNREACHABLE'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
+        if response.status_code == 401:
+            access_token.delete()
+            logger.warning(f"GitHub token expired for user {request.user.username}")
+            return Response(
+                {
+                    'detail': 'GitHub token expired. Please reconnect.',
+                    'code': 'TOKEN_EXPIRED',
+                    'reconnect_url': request.build_absolute_uri('/api/github/connect/'),
+                },
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        if response.status_code == 403:
+            logger.warning(f"GitHub insufficient scope for user {request.user.username}")
+            return Response(
+                {
+                    'detail': 'GitHub token missing required permissions. Please reconnect.',
+                    'code': 'INSUFFICIENT_SCOPE',
+                    'required_scopes': ['user:email', 'read:user', 'public_repo'],
+                    'reconnect_url': request.build_absolute_uri('/api/github/connect/'),
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if response.status_code != 200:
+            logger.error(f"GitHub API error {response.status_code} for user {request.user.username}")
+            return Response(
+                {'detail': f'GitHub API error: {response.status_code}', 'code': 'GITHUB_API_ERROR'},
+                status=response.status_code
+            )
+
+        repos = [
+            {
+                'id': repo['id'],
+                'name': repo['name'],
+                'full_name': repo['full_name'],
+                'html_url': repo['html_url'],
+                'description': repo['description'] or '',
+                'language': repo['language'],
+                'updated_at': repo['updated_at'],
+            }
+            for repo in response.json()
+        ]
+        return Response(repos)
 
 
 class GitHubOAuthConnectView(generics.GenericAPIView):
@@ -302,6 +380,7 @@ class GitHubOAuthConnectView(generics.GenericAPIView):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@throttle_classes([OGImageThrottle])
 def fetch_og_image(request):
     """Fetch OG image from a URL"""
     url = request.data.get('url')
@@ -337,21 +416,4 @@ def fetch_og_image(request):
     except requests.exceptions.RequestException:
         return Response({'og_image': '', 'title': ''})
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def upload_avatar(request):
-    file = request.FILES.get('avatar')
-    if not file:
-        return Response({'detail': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
 
-    ext = os.path.splitext(file.name)[1]
-    filename = f'avatars/{request.user.id}_{uuid.uuid4().hex}{ext}'
-    fs = FileSystemStorage(location=str(settings.MEDIA_ROOT))
-    fs.save(filename, file)
-    url = request.build_absolute_uri(settings.MEDIA_URL + filename)
-
-    profile = get_object_or_404(Profile, user=request.user)
-    profile.avatar = url
-    profile.save(update_fields=['avatar'])
-
-    return Response({'url': url})
