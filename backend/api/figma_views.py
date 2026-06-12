@@ -78,7 +78,7 @@ class FigmaConnectView(generics.GenericAPIView):
         params = urlencode({
             'client_id':     FIGMA_CLIENT_ID,
             'redirect_uri':  FIGMA_REDIRECT_URI,
-            'scope':         'file_read',
+            'scope':         'file_content:read file_metadata:read current_user:read projects:read',
             'state':         str(request.user.id),
             'response_type': 'code',
         })
@@ -234,71 +234,55 @@ class FigmaFilesView(generics.GenericAPIView):
         headers = figma_headers(access_token)
         files = []
 
-        # Personal drafts
+        # Get user info (includes teams if available)
         try:
-            drafts_res = requests.get(
-                f"{FIGMA_API_BASE}/me/files",
+            me_res = requests.get(
+                f"{FIGMA_API_BASE}/me",
                 headers=headers,
-                timeout=15,
+                timeout=10,
             )
-            if drafts_res.status_code == 200:
-                for f in drafts_res.json().get('files', []):
-                    files.append({
-                        'file_key':      f.get('key', ''),
-                        'file_name':     f.get('name', 'Untitled'),
-                        'thumbnail_url': f.get('thumbnail_url', ''),
-                        'figma_url':     f"https://www.figma.com/file/{f.get('key', '')}",
-                        'last_modified': f.get('last_modified', ''),
-                        'team_name':     'Personal Drafts',
-                        'project_name':  '',
-                    })
-        except Exception:
-            pass
-
-        # Team files
-        try:
-            teams_res = requests.get(
-                f"{FIGMA_API_BASE}/me/teams",
-                headers=headers,
-                timeout=15,
-            )
-            if teams_res.status_code == 200:
-                for team in teams_res.json().get('teams', []):
-                    team_id   = team.get('id')
-                    team_name = team.get('name', '')
-
-                    try:
-                        projects_res = requests.get(
-                            f"{FIGMA_API_BASE}/teams/{team_id}/projects",
-                            headers=headers,
-                            timeout=15,
-                        )
-                        if projects_res.status_code == 200:
-                            for project in projects_res.json().get('projects', []):
-                                proj_id   = project.get('id')
-                                proj_name = project.get('name', '')
-
-                                try:
-                                    pfiles_res = requests.get(
-                                        f"{FIGMA_API_BASE}/projects/{proj_id}/files",
-                                        headers=headers,
-                                        timeout=15,
-                                    )
-                                    if pfiles_res.status_code == 200:
-                                        for f in pfiles_res.json().get('files', []):
-                                            files.append({
-                                                'file_key':      f.get('key', ''),
-                                                'file_name':     f.get('name', 'Untitled'),
-                                                'thumbnail_url': f.get('thumbnail_url', ''),
-                                                'figma_url':     f"https://www.figma.com/file/{f.get('key', '')}",
-                                                'last_modified': f.get('last_modified', ''),
-                                                'team_name':     team_name,
-                                                'project_name':  proj_name,
-                                            })
-                                except Exception:
-                                    pass
-                    except Exception:
-                        pass
+            if me_res.status_code == 200:
+                me_data = me_res.json()
+                teams_list = me_data.get('teams', [])
+                if isinstance(teams_list, list):
+                    for team in teams_list:
+                        team_id   = team.get('id', '')
+                        team_name = team.get('name', '')
+                        if not team_id:
+                            continue
+                        try:
+                            projects_res = requests.get(
+                                f"{FIGMA_API_BASE}/teams/{team_id}/projects",
+                                headers=headers,
+                                timeout=15,
+                            )
+                            if projects_res.status_code == 200:
+                                for proj in projects_res.json().get('projects', []):
+                                    proj_id   = proj.get('id', '')
+                                    proj_name = proj.get('name', '')
+                                    if not proj_id:
+                                        continue
+                                    try:
+                                        pfiles_res = requests.get(
+                                            f"{FIGMA_API_BASE}/projects/{proj_id}/files",
+                                            headers=headers,
+                                            timeout=15,
+                                        )
+                                        if pfiles_res.status_code == 200:
+                                            for f in pfiles_res.json().get('files', []):
+                                                files.append({
+                                                    'file_key':      f.get('key', ''),
+                                                    'file_name':     f.get('name', 'Untitled'),
+                                                    'thumbnail_url': f.get('thumbnail_url', ''),
+                                                    'figma_url':     f"https://www.figma.com/file/{f.get('key', '')}",
+                                                    'last_modified': f.get('last_modified', ''),
+                                                    'team_name':     team_name,
+                                                    'project_name':  proj_name,
+                                                })
+                                    except Exception:
+                                        pass
+                        except Exception:
+                            pass
         except Exception:
             pass
 
