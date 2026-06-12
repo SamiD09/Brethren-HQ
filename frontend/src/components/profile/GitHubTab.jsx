@@ -135,8 +135,10 @@ export default function GitHubTab() {
                 <span className="text-sm font-semibold text-white">@{status.github_username}</span>
                 <span className="text-xs text-green-400 font-medium">Connected</span>
               </div>
-              {status.public_repos !== undefined && (
-                <p className="text-xs text-slate-500 mt-0.5">{status.public_repos} public repos</p>
+              {status.github_email ? (
+                <p className="text-xs text-slate-500 mt-0.5">{status.github_email}</p>
+              ) : (
+                <p className="text-xs text-slate-600 mt-0.5">No public email</p>
               )}
             </div>
 

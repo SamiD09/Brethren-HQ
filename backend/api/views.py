@@ -229,12 +229,41 @@ class GitHubStatusView(generics.GenericAPIView):
                 provider='github'
             )
             extra_data = social_account.extra_data
+            github_username = extra_data.get('login', '')
+            github_avatar = extra_data.get('avatar_url', '')
+            public_repos = extra_data.get('public_repos', 0)
+            github_email = extra_data.get('email') or ''
+
+            # If no public email, try primary email from /user/emails
+            if not github_email:
+                try:
+                    token = social_account.socialtoken_set.first()
+                    if token:
+                        emails_res = requests.get(
+                            'https://api.github.com/user/emails',
+                            headers={
+                                'Authorization': f'Bearer {token.token}',
+                                'Accept': 'application/vnd.github.v3+json',
+                            },
+                            timeout=10,
+                        )
+                        if emails_res.status_code == 200:
+                            emails = emails_res.json()
+                            primary = next(
+                                (e['email'] for e in emails if e.get('primary')),
+                                None
+                            )
+                            if primary:
+                                github_email = primary
+                except Exception:
+                    pass
+
             return Response({
                 'connected': True,
-                'github_username': extra_data.get('login', ''),
-                'github_avatar': extra_data.get('avatar_url', ''),
-                'github_email': extra_data.get('email', ''),
-                'public_repos': extra_data.get('public_repos', 0),
+                'github_username': github_username,
+                'github_avatar': github_avatar,
+                'github_email': github_email,
+                'public_repos': public_repos,
             })
         except SocialAccount.DoesNotExist:
             return Response({'connected': False})
