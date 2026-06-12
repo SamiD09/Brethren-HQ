@@ -1,5 +1,5 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useContext, lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useContext, lazy, Suspense, useEffect } from 'react';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
@@ -26,9 +26,18 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+}
+
 function Layout({ children }) {
   return (
     <div className="min-h-screen bg-surface-900 noise-overlay flex flex-col">
+      <ScrollToTop />
       <Navbar />
       <div className="flex-1">
         {children}

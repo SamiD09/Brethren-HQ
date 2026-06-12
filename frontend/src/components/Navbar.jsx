@@ -13,7 +13,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -33,15 +33,28 @@ export default function Navbar() {
   ];
 
   return (
-    <nav
-      id="navbar"
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled
-          ? 'glass-strong shadow-2xl shadow-brand-950/50 py-3'
-          : 'bg-transparent py-5'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-16 flex items-center justify-between">
+    <nav id="navbar" className="fixed top-0 left-0 right-0 z-50">
+
+      {/* Scrolled background layer — fades in smoothly, no border flash */}
+      <div
+        className={`absolute inset-0 transition-opacity duration-300 pointer-events-none ${
+          scrolled ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          background: 'rgba(8, 8, 18, 0.88)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          borderBottom: '1px solid rgba(255,255,255,0.06)',
+          boxShadow: '0 2px 24px rgba(0,0,0,0.5)',
+        }}
+      />
+
+      {/* Nav content */}
+      <div
+        className={`relative max-w-7xl mx-auto px-6 sm:px-8 lg:px-16 flex items-center justify-between transition-all duration-300 ${
+          scrolled ? 'py-3' : 'py-5'
+        }`}
+      >
         {/* Logo */}
         <Link to="/" className="flex items-center gap-3 group">
           <div className="relative">
@@ -66,9 +79,12 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
-          {user ? (
+          {user && (
             <div className="ml-4 flex items-center gap-3">
-              <Link to={`/profile/${user.username.toLowerCase()}`} className="text-sm font-medium text-slate-300 hover:text-white transition-colors">
+              <Link
+                to={`/profile/${user.username.toLowerCase()}`}
+                className="text-sm font-medium text-slate-300 hover:text-white transition-colors"
+              >
                 {user.username}
               </Link>
               <button
@@ -78,7 +94,7 @@ export default function Navbar() {
                 Logout
               </button>
             </div>
-          ) : null}
+          )}
         </div>
 
         {/* Mobile Toggle */}
@@ -91,23 +107,36 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* Dark backdrop — closes menu on tap */}
+      {/* Mobile Backdrop — 80% black + strong blur */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 z-40 md:hidden"
           onClick={() => setMobileOpen(false)}
+          style={{
+            background: 'rgba(0, 0, 0, 0.82)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
         />
       )}
 
       {/* Mobile Menu Panel */}
       <div
-        className={`md:hidden fixed top-[68px] left-3 right-3 z-50 transition-all duration-300 origin-top ${
+        className={`md:hidden fixed top-[64px] left-3 right-3 z-50 transition-all duration-300 origin-top ${
           mobileOpen
             ? 'opacity-100 scale-y-100 pointer-events-auto'
             : 'opacity-0 scale-y-95 pointer-events-none'
         }`}
       >
-        <div className="glass-strong rounded-2xl border border-white/10 p-2 shadow-2xl shadow-black/60">
+        <div
+          className="rounded-2xl border border-white/10 p-2 shadow-2xl"
+          style={{
+            background: 'rgba(12, 12, 24, 0.95)',
+            backdropFilter: 'blur(24px)',
+            WebkitBackdropFilter: 'blur(24px)',
+            boxShadow: '0 8px 40px rgba(0,0,0,0.7)',
+          }}
+        >
           {links.map((link) => (
             <Link
               key={link.label}
@@ -120,7 +149,7 @@ export default function Navbar() {
           ))}
           {user && (
             <>
-              <div className="h-px bg-white/5 mx-2 my-1" />
+              <div className="h-px bg-white/8 mx-2 my-1" />
               <Link
                 to={`/profile/${user.username.toLowerCase()}`}
                 onClick={() => setMobileOpen(false)}
