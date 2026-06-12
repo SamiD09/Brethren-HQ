@@ -1,11 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, RefreshCw, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen, GitBranch, Mail, AtSign } from 'lucide-react';
+import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, RefreshCw, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen } from 'lucide-react';
 import api from '../../services/api';
 
 export default function FigmaTab() {
   const [connected, setConnected] = useState(false);
   const [figmaUser, setFigmaUser] = useState(null);
-  const [githubUser, setGithubUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState('');
@@ -23,16 +22,10 @@ export default function FigmaTab() {
 
   const fetchStatus = useCallback(async () => {
     try {
-      const [figmaRes, githubRes] = await Promise.all([
-        api.get('/figma/status/'),
-        api.get('/github/status/'),
-      ]);
-      setConnected(figmaRes.data.connected);
-      if (figmaRes.data.connected) {
-        setFigmaUser(figmaRes.data);
-      }
-      if (githubRes.data.connected) {
-        setGithubUser(githubRes.data);
+      const res = await api.get('/figma/status/');
+      setConnected(res.data.connected);
+      if (res.data.connected) {
+        setFigmaUser(res.data);
       }
     } catch {
       setConnected(false);
