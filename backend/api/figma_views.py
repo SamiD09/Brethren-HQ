@@ -1,6 +1,7 @@
 import os
+import logging
 import requests
-from urllib.parse import urlencode, quote
+from urllib.parse import urlencode
 from datetime import datetime
 
 from django.utils import timezone
@@ -12,6 +13,8 @@ from django.http import HttpResponseRedirect
 
 from .models import FigmaToken, FigmaFile
 
+logger = logging.getLogger(__name__)
+
 # ─── Config ───────────────────────────────────────────────────────────────────
 
 FIGMA_CLIENT_ID     = os.environ.get('FIGMA_CLIENT_ID', '')
@@ -22,7 +25,7 @@ FIGMA_REDIRECT_URI  = os.environ.get(
 )
 
 FIGMA_AUTH_URL  = 'https://www.figma.com/oauth'
-FIGMA_TOKEN_URL = 'https://www.figma.com/api/oauth/token'
+FIGMA_TOKEN_URL = 'https://api.figma.com/v1/oauth/token'
 FIGMA_API_BASE  = 'https://api.figma.com/v1'
 
 FRONTEND_PROFILE_URL = os.environ.get(
@@ -89,13 +92,16 @@ class FigmaConnectView(generics.GenericAPIView):
 
 # ─── Step 2: OAuth Callback ───────────────────────────────────────────────────
 
-class FigmaCallbackView(generics.GenericAPIView):
-    permission_classes = [AllowAny]
+from django.views import View
+
+class FigmaCallbackView(View):
+    """Figma OAuth callback - exchanges code for token, redirects to profile"""
 
     def get(self, request):
-        code  = request.query_params.get('code')
-        state = request.query_params.get('state')
-        error = request.query_params.get('error')
+        code  = request.GET.get('code')
+        state = request.GET.get('state')
+        error = request.GET.get('error')
+        logger.info(f"Figma callback received: code={'SET' if code else 'MISSING'}, state={state}, error={error}")
 
         if error:
             return HttpResponseRedirect(
@@ -117,15 +123,24 @@ class FigmaCallbackView(generics.GenericAPIView):
                     'code':          code,
                     'grant_type':    'authorization_code',
                 },
+                headers={'Content-Type': 'application/x-www-form-urlencoded'},
                 timeout=15,
             )
+            logger.info(f"Token exchange response: {token_res.status_code}")
+            if token_res.status_code != 200:
+                logger.error(f"Token exchange failed: {token_res.text}")
+                return HttpResponseRedirect(
+                    f"{FRONTEND_PROFILE_URL}?figma_error=exchange_{token_res.status_code}"
+                )
             token_data = token_res.json()
-        except Exception:
+        except Exception as exc:
+            logger.error(f"Token exchange exception: {exc}")
             return HttpResponseRedirect(
                 f"{FRONTEND_PROFILE_URL}?figma_error=token_exchange_failed"
             )
 
         if 'access_token' not in token_data:
+            logger.error(f"No access_token in response: {token_data}")
             return HttpResponseRedirect(
                 f"{FRONTEND_PROFILE_URL}?figma_error=no_token"
             )
@@ -151,13 +166,16 @@ class FigmaCallbackView(generics.GenericAPIView):
                 figma_email   = me.get('email', '')
                 figma_handle  = me.get('handle', '')
                 figma_avatar  = me.get('img_url', '')
-        except Exception:
-            pass
+            else:
+                logger.warning(f"GET /v1/me returned {me_res.status_code}")
+        except Exception as exc:
+            logger.warning(f"Failed to fetch Figma user info: {exc}")
 
         from django.contrib.auth.models import User
         try:
             user = User.objects.get(id=int(state))
         except (User.DoesNotExist, ValueError):
+            logger.error(f"User not found for state={state}")
             return HttpResponseRedirect(
                 f"{FRONTEND_PROFILE_URL}?figma_error=user_not_found"
             )
@@ -176,9 +194,9 @@ class FigmaCallbackView(generics.GenericAPIView):
             }
         )
 
-        return HttpResponseRedirect(
-            f"{FRONTEND_PROFILE_URL}/profile/{user.username}?figma_connected=true"
-        )
+        redirect_url = f"{FRONTEND_PROFILE_URL}/profile/{user.username}?figma_connected=true"
+        logger.info(f"Figma callback success, redirecting to: {redirect_url}")
+        return HttpResponseRedirect(redirect_url)
 
 
 # ─── Step 3: Check Status ─────────────────────────────────────────────────────
