@@ -233,6 +233,7 @@ class GitHubStatusView(generics.GenericAPIView):
                 'connected': True,
                 'github_username': extra_data.get('login', ''),
                 'github_avatar': extra_data.get('avatar_url', ''),
+                'github_email': extra_data.get('email', ''),
                 'public_repos': extra_data.get('public_repos', 0),
             })
         except SocialAccount.DoesNotExist:

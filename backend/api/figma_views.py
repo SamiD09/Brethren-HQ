@@ -1,6 +1,6 @@
 import os
 import requests
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
 from datetime import datetime
 
 from django.utils import timezone
@@ -75,10 +75,11 @@ class FigmaConnectView(generics.GenericAPIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+        scope = 'file_content:read file_metadata:read current_user:read projects:read'
         params = urlencode({
             'client_id':     FIGMA_CLIENT_ID,
             'redirect_uri':  FIGMA_REDIRECT_URI,
-            'scope':         'file_content:read file_metadata:read current_user:read projects:read',
+            'scope':         scope,
             'state':         str(request.user.id),
             'response_type': 'code',
         })

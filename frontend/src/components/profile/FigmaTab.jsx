@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, RefreshCw, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen } from 'lucide-react';
+import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, RefreshCw, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen, GitBranch, Mail, AtSign } from 'lucide-react';
 import api from '../../services/api';
 
 export default function FigmaTab() {
   const [connected, setConnected] = useState(false);
   const [figmaUser, setFigmaUser] = useState(null);
+  const [githubUser, setGithubUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState('');
@@ -22,10 +23,16 @@ export default function FigmaTab() {
 
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await api.get('/figma/status/');
-      setConnected(res.data.connected);
-      if (res.data.connected) {
-        setFigmaUser(res.data);
+      const [figmaRes, githubRes] = await Promise.all([
+        api.get('/figma/status/'),
+        api.get('/github/status/'),
+      ]);
+      setConnected(figmaRes.data.connected);
+      if (figmaRes.data.connected) {
+        setFigmaUser(figmaRes.data);
+      }
+      if (githubRes.data.connected) {
+        setGithubUser(githubRes.data);
       }
     } catch {
       setConnected(false);
@@ -195,21 +202,66 @@ export default function FigmaTab() {
         </div>
       ) : (
         <>
-          {/* Connected user card */}
+          {/* Connected accounts card */}
           <div className="glass rounded-2xl p-5 mb-6">
-            <div className="flex items-center gap-4">
-              {figmaUser?.figma_avatar ? (
-                <img src={figmaUser.figma_avatar} alt="" className="w-12 h-12 rounded-xl object-cover" />
-              ) : (
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center">
-                  <PenTool className="w-5 h-5 text-brand-400" />
+            <div className="flex items-start gap-4">
+              {/* Figma */}
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                {figmaUser?.figma_avatar ? (
+                  <img src={figmaUser.figma_avatar} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" />
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center shrink-0">
+                    <PenTool className="w-5 h-5 text-orange-400" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <PenTool className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                    <p className="text-sm font-semibold text-white truncate">{figmaUser?.figma_handle || 'Figma User'}</p>
+                  </div>
+                  {figmaUser?.figma_email && (
+                    <div className="flex items-center gap-1.5">
+                      <Mail className="w-3 h-3 text-slate-500 shrink-0" />
+                      <p className="text-xs text-slate-400 truncate">{figmaUser.figma_email}</p>
+                    </div>
+                  )}
                 </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-white truncate">{figmaUser?.figma_handle || 'Figma User'}</p>
-                {figmaUser?.figma_email && <p className="text-xs text-slate-500 truncate">{figmaUser.figma_email}</p>}
               </div>
-              <div className="flex items-center gap-2">
+
+              {/* Divider */}
+              <div className="w-px h-14 bg-white/5 shrink-0 self-center" />
+
+              {/* GitHub */}
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                {githubUser?.github_avatar ? (
+                  <img src={githubUser.github_avatar} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" />
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-slate-500/10 border border-slate-500/20 flex items-center justify-center shrink-0">
+                    <GitBranch className="w-5 h-5 text-slate-400" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <GitBranch className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <p className="text-sm font-semibold text-white truncate">{githubUser?.github_username || 'GitHub User'}</p>
+                  </div>
+                  {githubUser?.github_email && (
+                    <div className="flex items-center gap-1.5">
+                      <Mail className="w-3 h-3 text-slate-500 shrink-0" />
+                      <p className="text-xs text-slate-400 truncate">{githubUser.github_email}</p>
+                    </div>
+                  )}
+                  {!githubUser && (
+                    <p className="text-xs text-slate-600">Not connected</p>
+                  )}
+                  {githubUser && !githubUser?.github_email && (
+                    <p className="text-xs text-slate-600">No public email on GitHub</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-2 shrink-0">
                 <button onClick={handleOpenModal} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-500/10 border border-brand-500/20 text-brand-400 text-sm font-medium hover:bg-brand-500/15 transition-all">
                   <FileText className="w-3.5 h-3.5" /> Import
                 </button>
