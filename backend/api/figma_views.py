@@ -1,4 +1,5 @@
 import os
+import re
 import logging
 import requests
 from urllib.parse import urlencode
@@ -251,6 +252,7 @@ class FigmaFilesView(generics.GenericAPIView):
 
         access_token = token.access_token
         headers = figma_headers(access_token)
+        me_data = {}
         files = []
 
         # Get user info (includes teams if available)
@@ -312,7 +314,12 @@ class FigmaFilesView(generics.GenericAPIView):
                 seen.add(f['file_key'])
                 unique_files.append(f)
 
-        return Response(unique_files)
+        has_teams = bool(me_data.get('teams'))
+
+        return Response({
+            'files': unique_files,
+            'has_teams': has_teams,
+        })
 
 
 # ─── Step 6: Get Detailed File Info ───────────────────────────────────────────
@@ -362,7 +369,73 @@ class FigmaFileDetailView(generics.GenericAPIView):
             return Response({'detail': 'Failed to fetch file details'}, status=500)
 
 
-# ─── Step 7: Import Selected Files ────────────────────────────────────────────
+# ─── Step 7: Validate a Figma URL / file_key ──────────────────────────────────
+
+class FigmaFileValidateView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        url_or_key = request.data.get('url', '').strip()
+        if not url_or_key:
+            return Response(
+                {'detail': 'url_or_key is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+            # Extract file_key from URL if needed
+            if url_or_key.startswith('http'):
+                m = re.search(r'/file/([a-zA-Z0-9]+)', url_or_key)
+            if not m:
+                return Response(
+                    {'detail': 'Invalid Figma URL. Expected format: https://www.figma.com/file/KEY/name'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            file_key = m.group(1)
+        else:
+            file_key = url_or_key
+
+        try:
+            token = FigmaToken.objects.get(user=request.user)
+        except FigmaToken.DoesNotExist:
+            return Response(
+                {'detail': 'Figma not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        headers = figma_headers(token.access_token)
+
+        try:
+            res = requests.get(
+                f"{FIGMA_API_BASE}/files/{file_key}/meta",
+                headers=headers,
+                timeout=15,
+            )
+            if res.status_code == 200:
+                meta = res.json()
+                return Response({
+                    'file_key':      file_key,
+                    'file_name':     meta.get('name', 'Untitled'),
+                    'thumbnail_url': meta.get('thumbnail_url', ''),
+                    'figma_url':     f"https://www.figma.com/file/{file_key}",
+                    'last_modified': meta.get('last_modified', ''),
+                })
+            elif res.status_code == 404:
+                return Response(
+                    {'detail': 'File not found. Check the file key or URL.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            return Response(
+                {'detail': f'Figma API error: {res.status_code}'},
+                status=res.status_code
+            )
+        except requests.RequestException:
+            return Response(
+                {'detail': 'Failed to reach Figma API'},
+                status=status.HTTP_502_BAD_GATEWAY
+            )
+
+
+# ─── Step 8: Import Selected Files ────────────────────────────────────────────
 
 class FigmaImportView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
@@ -443,7 +516,7 @@ class FigmaImportView(generics.GenericAPIView):
         }, status=status.HTTP_201_CREATED)
 
 
-# ─── Step 8: List Imported Files ──────────────────────────────────────────────
+# ─── Step 9: List Imported Files ──────────────────────────────────────────────
 
 class FigmaImportedFilesView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
@@ -474,7 +547,7 @@ class FigmaImportedFilesView(generics.GenericAPIView):
         return Response(data)
 
 
-# ─── Step 9: Delete Imported File ─────────────────────────────────────────────
+# ─── Step 10: Delete Imported File ────────────────────────────────────────────
 
 class FigmaDeleteFileView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
