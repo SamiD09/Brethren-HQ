@@ -21,10 +21,15 @@ from django.conf.urls.static import static
 
 from . import views
 
+from api.figma_views import FigmaCallbackView
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
     path('accounts/', include('allauth.urls')),
+
+    # Figma OAuth Callback (must be before catch-all)
+    path('figma/callback/', FigmaCallbackView.as_view(), name='figma-callback'),
 ]
 
 # Serve static/media files in development

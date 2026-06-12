@@ -198,7 +198,16 @@ export default function ProjectDetailPage() {
             <div className="glass rounded-2xl p-6">
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white mb-4">Links</h3>
               <div className="space-y-3">
-                {project.repo_url && (
+                {project.source === 'figma' && project.repo_url ? (
+                  <a href={project.repo_url} target="_blank" rel="noreferrer" title={project.repo_url} className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
+                    <PenTool className="w-5 h-5 text-slate-400 group-hover:text-brand-400" />
+                    <div>
+                      <p className="text-sm font-medium text-white">Figma File</p>
+                      <p className="text-xs text-slate-500 truncate max-w-[30ch]">{project.repo_url}</p>
+                    </div>
+                    <ExternalLink className="w-4 h-4 text-slate-500 ml-auto shrink-0" />
+                  </a>
+                ) : project.repo_url ? (
                   <a href={project.repo_url} target="_blank" rel="noreferrer" title={project.repo_url} className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
                     <GitBranch className="w-5 h-5 text-slate-400 group-hover:text-brand-400" />
                     <div>
@@ -207,7 +216,7 @@ export default function ProjectDetailPage() {
                     </div>
                     <ExternalLink className="w-4 h-4 text-slate-500 ml-auto shrink-0" />
                   </a>
-                )}
+                ) : null}
                 {project.demo_url && (
                   <a href={project.demo_url} target="_blank" rel="noreferrer" title={project.demo_url} className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
                     <ExternalLink className="w-5 h-5 text-slate-400 group-hover:text-brand-400" />

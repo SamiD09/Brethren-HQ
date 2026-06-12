@@ -7,6 +7,7 @@ from .views import (
     GitHubOAuthConnectView, AvatarUploadView,
     fetch_og_image,
 )
+from . import figma_views
 
 router = DefaultRouter()
 router.register(r'profiles', ProfileViewSet, basename='profile')
@@ -24,6 +25,18 @@ urlpatterns = [
 
     # OG Image Preview
     path('preview/og-image/', fetch_og_image, name='og-image'),
+
+    # Figma Integration
+    path('figma/connect/',                   figma_views.FigmaConnectView.as_view(),            name='figma-connect'),
+    path('figma/callback/',                  figma_views.FigmaCallbackView.as_view(),           name='figma-callback'),
+    path('figma/status/',                    figma_views.FigmaStatusView.as_view(),             name='figma-status'),
+    path('figma/disconnect/',                figma_views.FigmaDisconnectView.as_view(),         name='figma-disconnect'),
+    path('figma/files/',                     figma_views.FigmaFilesView.as_view(),              name='figma-files'),
+    path('figma/files/detail/',              figma_views.FigmaFileDetailView.as_view(),         name='figma-file-detail'),
+    path('figma/files/import/',              figma_views.FigmaImportView.as_view(),             name='figma-import'),
+    path('figma/imported/',                  figma_views.FigmaImportedFilesView.as_view(),      name='figma-imported'),
+    path('figma/imported/<int:file_id>/',    figma_views.FigmaDeleteFileView.as_view(),         name='figma-delete-file'),
+    path('figma/imported/<int:file_id>/toggle/', figma_views.FigmaTogglePublicView.as_view(),  name='figma-toggle-public'),
 
     # File Upload
     path('upload/avatar/', AvatarUploadView.as_view(), name='upload-avatar'),

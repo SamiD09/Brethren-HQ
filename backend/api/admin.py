@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
-from .models import Profile, Project
+from .models import Profile, Project, FigmaToken, FigmaFile
 
 
 @admin.register(Profile)
@@ -227,4 +227,56 @@ class ProjectAdmin(admin.ModelAdmin):
             )
         return "No preview image available"
     og_image_preview.short_description = 'OG Image Preview'
+
+
+@admin.register(FigmaToken)
+class FigmaTokenAdmin(admin.ModelAdmin):
+    list_display = ('user', 'figma_handle', 'figma_email', 'created_at')
+    list_filter = ('created_at',)
+    search_fields = ('user__username', 'user__email', 'figma_handle', 'figma_email')
+    readonly_fields = ('created_at', 'updated_at')
+
+    fieldsets = (
+        ('User', {'fields': ('user',)}),
+        ('Figma Account', {
+            'fields': ('figma_user_id', 'figma_handle', 'figma_email', 'figma_avatar_url'),
+        }),
+        ('Token Details', {
+            'fields': ('access_token', 'refresh_token', 'token_type', 'expires_in'),
+        }),
+        ('Metadata', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',),
+        }),
+    )
+
+
+@admin.register(FigmaFile)
+class FigmaFileAdmin(admin.ModelAdmin):
+    list_display = ('file_name', 'owner', 'team_name', 'project_name', 'is_public', 'created_at')
+    list_filter = ('is_public', 'created_at', 'team_name')
+    search_fields = ('file_name', 'owner__username', 'owner__email', 'file_key', 'team_name', 'project_name')
+    readonly_fields = ('created_at', 'updated_at')
+
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('owner', 'file_key', 'file_name'),
+        }),
+        ('Links & Media', {
+            'fields': ('thumbnail_url', 'figma_url'),
+        }),
+        ('File Details', {
+            'fields': ('pages_count', 'components_count', 'last_modified'),
+        }),
+        ('Organization', {
+            'fields': ('team_name', 'project_name', 'description'),
+        }),
+        ('Visibility', {
+            'fields': ('is_public',),
+        }),
+        ('Metadata', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',),
+        }),
+    )
 

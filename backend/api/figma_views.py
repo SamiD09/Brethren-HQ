@@ -1,0 +1,515 @@
+import os
+import requests
+from urllib.parse import urlencode
+from datetime import datetime
+
+from django.utils import timezone
+from rest_framework import status, generics
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.response import Response
+from django.http import HttpResponseRedirect
+
+from .models import FigmaToken, FigmaFile
+
+# ─── Config ───────────────────────────────────────────────────────────────────
+
+FIGMA_CLIENT_ID     = os.environ.get('FIGMA_CLIENT_ID', '')
+FIGMA_CLIENT_SECRET = os.environ.get('FIGMA_CLIENT_SECRET', '')
+FIGMA_REDIRECT_URI  = os.environ.get(
+    'FIGMA_REDIRECT_URI',
+    'https://brethrenhq.xyz/figma/callback/'
+)
+
+FIGMA_AUTH_URL  = 'https://www.figma.com/oauth'
+FIGMA_TOKEN_URL = 'https://www.figma.com/api/oauth/token'
+FIGMA_API_BASE  = 'https://api.figma.com/v1'
+
+FRONTEND_PROFILE_URL = os.environ.get(
+    'FRONTEND_URL',
+    'https://brethrenhq.xyz'
+)
+
+
+# ─── Helpers ──────────────────────────────────────────────────────────────────
+
+def figma_headers(access_token):
+    return {
+        'Authorization': f'Bearer {access_token}',
+        'X-FIGMA-TOKEN': access_token,
+    }
+
+
+def parse_figma_date(date_str):
+    if not date_str:
+        return None
+    try:
+        return datetime.fromisoformat(date_str.replace('Z', '+00:00'))
+    except (ValueError, AttributeError):
+        return None
+
+
+def count_components(file_data):
+    count = 0
+    components = file_data.get('components', {})
+    if isinstance(components, dict):
+        count = len(components)
+    return count
+
+
+def count_pages(file_data):
+    document = file_data.get('document', {})
+    children = document.get('children', [])
+    return len([c for c in children if c.get('type') == 'CANVAS'])
+
+
+# ─── Step 1: Generate OAuth URL ───────────────────────────────────────────────
+
+class FigmaConnectView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if not FIGMA_CLIENT_ID:
+            return Response(
+                {'detail': 'Figma OAuth not configured'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        params = urlencode({
+            'client_id':     FIGMA_CLIENT_ID,
+            'redirect_uri':  FIGMA_REDIRECT_URI,
+            'scope':         'file_read',
+            'state':         str(request.user.id),
+            'response_type': 'code',
+        })
+        url = f"{FIGMA_AUTH_URL}?{params}"
+        return Response({'url': url})
+
+
+# ─── Step 2: OAuth Callback ───────────────────────────────────────────────────
+
+class FigmaCallbackView(generics.GenericAPIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        code  = request.query_params.get('code')
+        state = request.query_params.get('state')
+        error = request.query_params.get('error')
+
+        if error:
+            return HttpResponseRedirect(
+                f"{FRONTEND_PROFILE_URL}?figma_error={error}"
+            )
+
+        if not code or not state:
+            return HttpResponseRedirect(
+                f"{FRONTEND_PROFILE_URL}?figma_error=missing_params"
+            )
+
+        try:
+            token_res = requests.post(
+                FIGMA_TOKEN_URL,
+                data={
+                    'client_id':     FIGMA_CLIENT_ID,
+                    'client_secret': FIGMA_CLIENT_SECRET,
+                    'redirect_uri':  FIGMA_REDIRECT_URI,
+                    'code':          code,
+                    'grant_type':    'authorization_code',
+                },
+                timeout=15,
+            )
+            token_data = token_res.json()
+        except Exception:
+            return HttpResponseRedirect(
+                f"{FRONTEND_PROFILE_URL}?figma_error=token_exchange_failed"
+            )
+
+        if 'access_token' not in token_data:
+            return HttpResponseRedirect(
+                f"{FRONTEND_PROFILE_URL}?figma_error=no_token"
+            )
+
+        access_token  = token_data['access_token']
+        refresh_token = token_data.get('refresh_token', '')
+        expires_in    = token_data.get('expires_in')
+        token_type    = token_data.get('token_type', 'Bearer')
+
+        figma_user_id  = ''
+        figma_email    = ''
+        figma_handle   = ''
+        figma_avatar   = ''
+        try:
+            me_res = requests.get(
+                f"{FIGMA_API_BASE}/me",
+                headers=figma_headers(access_token),
+                timeout=10,
+            )
+            if me_res.status_code == 200:
+                me = me_res.json()
+                figma_user_id = me.get('id', '')
+                figma_email   = me.get('email', '')
+                figma_handle  = me.get('handle', '')
+                figma_avatar  = me.get('img_url', '')
+        except Exception:
+            pass
+
+        from django.contrib.auth.models import User
+        try:
+            user = User.objects.get(id=int(state))
+        except (User.DoesNotExist, ValueError):
+            return HttpResponseRedirect(
+                f"{FRONTEND_PROFILE_URL}?figma_error=user_not_found"
+            )
+
+        FigmaToken.objects.update_or_create(
+            user=user,
+            defaults={
+                'access_token':     access_token,
+                'refresh_token':    refresh_token,
+                'token_type':       token_type,
+                'expires_in':       expires_in,
+                'figma_user_id':    figma_user_id,
+                'figma_email':      figma_email,
+                'figma_handle':     figma_handle,
+                'figma_avatar_url': figma_avatar,
+            }
+        )
+
+        return HttpResponseRedirect(
+            f"{FRONTEND_PROFILE_URL}/profile/{user.username}?figma_connected=true"
+        )
+
+
+# ─── Step 3: Check Status ─────────────────────────────────────────────────────
+
+class FigmaStatusView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            token = FigmaToken.objects.get(user=request.user)
+            return Response({
+                'connected':      True,
+                'figma_handle':   token.figma_handle,
+                'figma_email':    token.figma_email,
+                'figma_avatar':   token.figma_avatar_url,
+                'figma_user_id':  token.figma_user_id,
+            })
+        except FigmaToken.DoesNotExist:
+            return Response({'connected': False})
+
+
+# ─── Step 4: Disconnect ───────────────────────────────────────────────────────
+
+class FigmaDisconnectView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            token = FigmaToken.objects.get(user=request.user)
+            token.delete()
+            return Response({'detail': 'Figma disconnected successfully'})
+        except FigmaToken.DoesNotExist:
+            return Response(
+                {'detail': 'Figma not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+# ─── Step 5: Fetch Figma Files from API ───────────────────────────────────────
+
+class FigmaFilesView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            token = FigmaToken.objects.get(user=request.user)
+        except FigmaToken.DoesNotExist:
+            return Response(
+                {'detail': 'Figma not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        access_token = token.access_token
+        headers = figma_headers(access_token)
+        files = []
+
+        # Personal drafts
+        try:
+            drafts_res = requests.get(
+                f"{FIGMA_API_BASE}/me/files",
+                headers=headers,
+                timeout=15,
+            )
+            if drafts_res.status_code == 200:
+                for f in drafts_res.json().get('files', []):
+                    files.append({
+                        'file_key':      f.get('key', ''),
+                        'file_name':     f.get('name', 'Untitled'),
+                        'thumbnail_url': f.get('thumbnail_url', ''),
+                        'figma_url':     f"https://www.figma.com/file/{f.get('key', '')}",
+                        'last_modified': f.get('last_modified', ''),
+                        'team_name':     'Personal Drafts',
+                        'project_name':  '',
+                    })
+        except Exception:
+            pass
+
+        # Team files
+        try:
+            teams_res = requests.get(
+                f"{FIGMA_API_BASE}/me/teams",
+                headers=headers,
+                timeout=15,
+            )
+            if teams_res.status_code == 200:
+                for team in teams_res.json().get('teams', []):
+                    team_id   = team.get('id')
+                    team_name = team.get('name', '')
+
+                    try:
+                        projects_res = requests.get(
+                            f"{FIGMA_API_BASE}/teams/{team_id}/projects",
+                            headers=headers,
+                            timeout=15,
+                        )
+                        if projects_res.status_code == 200:
+                            for project in projects_res.json().get('projects', []):
+                                proj_id   = project.get('id')
+                                proj_name = project.get('name', '')
+
+                                try:
+                                    pfiles_res = requests.get(
+                                        f"{FIGMA_API_BASE}/projects/{proj_id}/files",
+                                        headers=headers,
+                                        timeout=15,
+                                    )
+                                    if pfiles_res.status_code == 200:
+                                        for f in pfiles_res.json().get('files', []):
+                                            files.append({
+                                                'file_key':      f.get('key', ''),
+                                                'file_name':     f.get('name', 'Untitled'),
+                                                'thumbnail_url': f.get('thumbnail_url', ''),
+                                                'figma_url':     f"https://www.figma.com/file/{f.get('key', '')}",
+                                                'last_modified': f.get('last_modified', ''),
+                                                'team_name':     team_name,
+                                                'project_name':  proj_name,
+                                            })
+                                except Exception:
+                                    pass
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+        seen = set()
+        unique_files = []
+        for f in files:
+            if f['file_key'] not in seen:
+                seen.add(f['file_key'])
+                unique_files.append(f)
+
+        return Response(unique_files)
+
+
+# ─── Step 6: Get Detailed File Info ───────────────────────────────────────────
+
+class FigmaFileDetailView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        file_key = request.query_params.get('file_key')
+        if not file_key:
+            return Response(
+                {'detail': 'file_key is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            token = FigmaToken.objects.get(user=request.user)
+        except FigmaToken.DoesNotExist:
+            return Response(
+                {'detail': 'Figma not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        headers = figma_headers(token.access_token)
+
+        try:
+            res = requests.get(
+                f"{FIGMA_API_BASE}/files/{file_key}",
+                headers=headers,
+                params={'depth': 1},
+                timeout=20,
+            )
+            if res.status_code != 200:
+                return Response(
+                    {'detail': 'Failed to fetch file details'},
+                    status=res.status_code
+                )
+            data = res.json()
+            return Response({
+                'pages_count':      count_pages(data),
+                'components_count': count_components(data),
+                'file_name':        data.get('name', ''),
+                'last_modified':    data.get('lastModified', ''),
+                'version':          data.get('version', ''),
+            })
+        except Exception:
+            return Response({'detail': 'Failed to fetch file details'}, status=500)
+
+
+# ─── Step 7: Import Selected Files ────────────────────────────────────────────
+
+class FigmaImportView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        files = request.data.get('files', [])
+        if not files:
+            return Response(
+                {'detail': 'No files provided'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            token = FigmaToken.objects.get(user=request.user)
+        except FigmaToken.DoesNotExist:
+            return Response(
+                {'detail': 'Figma not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        imported = []
+        headers = figma_headers(token.access_token)
+
+        for file_data in files:
+            file_key  = file_data.get('file_key', '')
+            file_name = file_data.get('file_name', 'Untitled')
+
+            if not file_key:
+                continue
+
+            pages_count      = None
+            components_count = None
+            try:
+                detail_res = requests.get(
+                    f"{FIGMA_API_BASE}/files/{file_key}",
+                    headers=headers,
+                    params={'depth': 1},
+                    timeout=15,
+                )
+                if detail_res.status_code == 200:
+                    detail_data      = detail_res.json()
+                    pages_count      = count_pages(detail_data)
+                    components_count = count_components(detail_data)
+            except Exception:
+                pass
+
+            figma_file, created = FigmaFile.objects.update_or_create(
+                owner=request.user,
+                file_key=file_key,
+                defaults={
+                    'file_name':         file_name,
+                    'thumbnail_url':     file_data.get('thumbnail_url', ''),
+                    'figma_url':         file_data.get('figma_url', f"https://www.figma.com/file/{file_key}"),
+                    'last_modified':     parse_figma_date(file_data.get('last_modified')),
+                    'pages_count':       pages_count,
+                    'components_count':  components_count,
+                    'team_name':         file_data.get('team_name', ''),
+                    'project_name':      file_data.get('project_name', ''),
+                    'is_public':         True,
+                }
+            )
+            imported.append({
+                'id':               figma_file.id,
+                'file_key':         figma_file.file_key,
+                'file_name':        figma_file.file_name,
+                'thumbnail_url':    figma_file.thumbnail_url,
+                'figma_url':        figma_file.figma_url,
+                'pages_count':      figma_file.pages_count,
+                'components_count': figma_file.components_count,
+                'team_name':        figma_file.team_name,
+                'project_name':     figma_file.project_name,
+                'created':          created,
+            })
+
+        return Response({
+            'imported': len(imported),
+            'files':    imported,
+        }, status=status.HTTP_201_CREATED)
+
+
+# ─── Step 8: List Imported Files ──────────────────────────────────────────────
+
+class FigmaImportedFilesView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        figma_files = FigmaFile.objects.filter(
+            owner=request.user
+        ).order_by('-last_modified', '-created_at')
+
+        data = [
+            {
+                'id':               f.id,
+                'file_key':         f.file_key,
+                'file_name':        f.file_name,
+                'thumbnail_url':    f.thumbnail_url,
+                'figma_url':        f.figma_url,
+                'last_modified':    f.last_modified,
+                'pages_count':      f.pages_count,
+                'components_count': f.components_count,
+                'team_name':        f.team_name,
+                'project_name':     f.project_name,
+                'description':      f.description,
+                'is_public':        f.is_public,
+                'created_at':       f.created_at,
+            }
+            for f in figma_files
+        ]
+        return Response(data)
+
+
+# ─── Step 9: Delete Imported File ─────────────────────────────────────────────
+
+class FigmaDeleteFileView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, file_id):
+        try:
+            figma_file = FigmaFile.objects.get(
+                id=file_id,
+                owner=request.user
+            )
+            figma_file.delete()
+            return Response({'detail': 'File removed from profile'})
+        except FigmaFile.DoesNotExist:
+            return Response(
+                {'detail': 'File not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+# ─── Step 10: Update File Visibility ──────────────────────────────────────────
+
+class FigmaTogglePublicView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, file_id):
+        try:
+            figma_file = FigmaFile.objects.get(
+                id=file_id,
+                owner=request.user
+            )
+            figma_file.is_public = not figma_file.is_public
+            figma_file.save()
+            return Response({
+                'id':        figma_file.id,
+                'is_public': figma_file.is_public,
+            })
+        except FigmaFile.DoesNotExist:
+            return Response(
+                {'detail': 'File not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )

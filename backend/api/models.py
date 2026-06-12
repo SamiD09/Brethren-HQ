@@ -120,3 +120,116 @@ class Project(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class FigmaToken(models.Model):
+    """Stores Figma OAuth access token per user"""
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='figma_token'
+    )
+    access_token = models.TextField(help_text="Figma OAuth access token")
+    refresh_token = models.TextField(
+        blank=True,
+        help_text="Figma OAuth refresh token"
+    )
+    token_type = models.CharField(max_length=50, default='Bearer')
+    expires_in = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="Token expiry in seconds"
+    )
+    figma_user_id = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="Figma user ID"
+    )
+    figma_email = models.EmailField(
+        blank=True,
+        help_text="Figma account email"
+    )
+    figma_handle = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Figma display name"
+    )
+    figma_avatar_url = models.URLField(
+        blank=True,
+        help_text="Figma profile image URL"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.username}'s Figma Token"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class FigmaFile(models.Model):
+    """Imported Figma file linked to a user"""
+    owner = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='figma_files'
+    )
+    file_key = models.CharField(
+        max_length=200,
+        help_text="Figma file key (unique identifier)"
+    )
+    file_name = models.CharField(
+        max_length=300,
+        help_text="Figma file name"
+    )
+    thumbnail_url = models.URLField(
+        blank=True,
+        help_text="Figma-hosted thumbnail URL (no storage needed)"
+    )
+    figma_url = models.URLField(
+        blank=True,
+        help_text="Direct URL to open file in Figma"
+    )
+    last_modified = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Last modified date from Figma API"
+    )
+    pages_count = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="Number of pages in the file"
+    )
+    components_count = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="Number of components in the file"
+    )
+    team_name = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Team the file belongs to"
+    )
+    project_name = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Project the file belongs to"
+    )
+    description = models.TextField(
+        blank=True,
+        help_text="Optional description added by user"
+    )
+    is_public = models.BooleanField(
+        default=True,
+        help_text="Show this file publicly on profile"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.owner.username} - {self.file_name}"
+
+    class Meta:
+        ordering = ['-last_modified', '-created_at']
+        unique_together = ['owner', 'file_key']
