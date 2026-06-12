@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, RefreshCw, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen } from 'lucide-react';
+import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, RefreshCw, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen, Link, Plus } from 'lucide-react';
 import api from '../../services/api';
 
 export default function FigmaTab() {
@@ -16,9 +16,16 @@ export default function FigmaTab() {
   // File selector modal
   const [showModal, setShowModal] = useState(false);
   const [availableFiles, setAvailableFiles] = useState([]);
+  const [hasTeams, setHasTeams] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState(new Set());
   const [modalLoading, setModalLoading] = useState(false);
   const [importing, setImporting] = useState(false);
+
+  // Paste URL fallback
+  const [pasteUrl, setPasteUrl] = useState('');
+  const [validatingUrl, setValidatingUrl] = useState(false);
+  const [validatedFile, setValidatedFile] = useState(null);
+  const [pasteError, setPasteError] = useState('');
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -82,12 +89,18 @@ export default function FigmaTab() {
     setShowModal(true);
     setModalLoading(true);
     setSelectedKeys(new Set());
+    setPasteUrl('');
+    setValidatedFile(null);
+    setPasteError('');
     try {
       const res = await api.get('/figma/files/');
-      setAvailableFiles(res.data);
+      const data = res.data;
+      setAvailableFiles(data.files || []);
+      setHasTeams(data.has_teams || false);
     } catch {
       setError('Failed to fetch Figma files');
       setAvailableFiles([]);
+      setHasTeams(false);
     } finally {
       setModalLoading(false);
     }
@@ -116,6 +129,38 @@ export default function FigmaTab() {
       await fetchImportedFiles();
     } catch {
       setError('Failed to import files');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleValidateUrl = async () => {
+    if (!pasteUrl.trim()) return;
+    setValidatingUrl(true);
+    setPasteError('');
+    setValidatedFile(null);
+    try {
+      const res = await api.post('/figma/files/validate/', { url: pasteUrl.trim() });
+      setValidatedFile(res.data);
+    } catch (err) {
+      setPasteError(err.response?.data?.detail || 'Failed to validate file');
+    } finally {
+      setValidatingUrl(false);
+    }
+  };
+
+  const handleImportValidated = async () => {
+    if (!validatedFile) return;
+    setImporting(true);
+    try {
+      await api.post('/figma/files/import/', { files: [validatedFile] });
+      setShowModal(false);
+      setSelectedKeys(new Set());
+      setValidatedFile(null);
+      setPasteUrl('');
+      await fetchImportedFiles();
+    } catch {
+      setError('Failed to import file');
     } finally {
       setImporting(false);
     }
@@ -326,6 +371,62 @@ export default function FigmaTab() {
               {modalLoading ? (
                 <div className="flex items-center justify-center py-12">
                   <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+                </div>
+              ) : availableFiles.length === 0 && !hasTeams ? (
+                <div>
+                  <div className="text-center py-6">
+                    <FileText className="w-12 h-12 text-slate-700 mx-auto mb-3" />
+                    <p className="text-slate-400">Personal account detected</p>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Paste a Figma file URL to import it
+                    </p>
+                  </div>
+                  <div className="flex gap-2 mb-3">
+                    <input
+                      type="text"
+                      value={pasteUrl}
+                      onChange={(e) => { setPasteUrl(e.target.value); setValidatedFile(null); setPasteError(''); }}
+                      placeholder="https://www.figma.com/file/..."
+                      className="flex-1 bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500/50 transition-colors"
+                      onKeyDown={(e) => { if (e.key === 'Enter' && pasteUrl.trim()) handleValidateUrl(); }}
+                    />
+                    <button
+                      onClick={handleValidateUrl}
+                      disabled={!pasteUrl.trim() || validatingUrl}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-500 text-white font-medium rounded-xl hover:bg-brand-400 transition-all disabled:opacity-50 text-sm shrink-0"
+                    >
+                      {validatingUrl ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link className="w-4 h-4" />}
+                      {validatingUrl ? '...' : 'Add'}
+                    </button>
+                  </div>
+                  {pasteError && (
+                    <p className="text-xs text-red-400 mb-3">{pasteError}</p>
+                  )}
+                  {validatedFile && (
+                    <div className="flex items-center gap-3 p-3 rounded-xl border border-green-500/20 bg-green-500/10">
+                      <div className="w-10 h-8 rounded-lg overflow-hidden bg-surface-800 shrink-0">
+                        {validatedFile.thumbnail_url ? (
+                          <img src={validatedFile.thumbnail_url} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <PenTool className="w-4 h-4 text-slate-600" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-white truncate">{validatedFile.file_name}</p>
+                        <p className="text-xs text-slate-500 truncate">{validatedFile.file_key}</p>
+                      </div>
+                      <button
+                        onClick={handleImportValidated}
+                        disabled={importing}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-500 text-white text-xs font-medium hover:bg-brand-400 transition-all disabled:opacity-50"
+                      >
+                        {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                        {importing ? '...' : 'Import'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : availableFiles.length === 0 ? (
                 <div className="text-center py-12">

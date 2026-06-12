@@ -382,9 +382,9 @@ class FigmaFileValidateView(generics.GenericAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-            # Extract file_key from URL if needed
-            if url_or_key.startswith('http'):
-                m = re.search(r'/file/([a-zA-Z0-9]+)', url_or_key)
+        # Extract file_key from URL if needed
+        if url_or_key.startswith('http'):
+            m = re.search(r'/file/([a-zA-Z0-9]+)', url_or_key)
             if not m:
                 return Response(
                     {'detail': 'Invalid Figma URL. Expected format: https://www.figma.com/file/KEY/name'},
@@ -567,7 +567,7 @@ class FigmaDeleteFileView(generics.GenericAPIView):
             )
 
 
-# ─── Step 10: Update File Visibility ──────────────────────────────────────────
+# ─── Step 11: Update File Visibility ──────────────────────────────────────────
 
 class FigmaTogglePublicView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
