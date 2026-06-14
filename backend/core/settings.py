@@ -265,6 +265,7 @@ ACCOUNT_SIGNUP_FIELDS = ['email', 'username*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'username'}
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
 LOGIN_REDIRECT_URL = FRONTEND_URL.rstrip('/') + '/oauth/callback'
 ACCOUNT_LOGOUT_REDIRECT_URL = '/login'
 
@@ -310,8 +311,6 @@ SOCIALACCOUNT_PROVIDERS = {
 SOCIALACCOUNT_STORE_TOKENS = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
 SOCIALACCOUNT_LOGIN_ON_GET = True
-
-FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
 
 # --- LOGGING ---
 LOGGING = {
