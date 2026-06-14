@@ -265,6 +265,9 @@ ACCOUNT_SIGNUP_FIELDS = ['email', 'username*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'username'}
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 
+LOGIN_REDIRECT_URL = '/'
+ACCOUNT_LOGOUT_REDIRECT_URL = '/login'
+
 SOCIALACCOUNT_PROVIDERS = {
     'github': {
         'APP': {
@@ -298,7 +301,7 @@ SOCIALACCOUNT_PROVIDERS = {
             'key': '',
             'name': 'Figma',
         },
-        'SCOPE': ['file_read', 'files:write'],
+        'SCOPE': ['file_read'],
         'AUTH_PARAMS': {
             'access_type': 'offline',
         },

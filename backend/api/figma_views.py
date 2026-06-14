@@ -82,7 +82,7 @@ class FigmaConnectView(generics.GenericAPIView):
         params = urlencode({
             'client_id':     FIGMA_CLIENT_ID,
             'redirect_uri':  FIGMA_REDIRECT_URI,
-            'scope':         'file_read files:write',
+            'scope':         'file_read',
             'state':         str(request.user.id),
             'response_type': 'code',
         })

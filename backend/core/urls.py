@@ -24,9 +24,11 @@ from . import views
 from api.figma_views import FigmaCallbackView
 
 urlpatterns = [
+    # Allauth OAuth (must be before api/ to avoid downstream conflicts)
+    path('accounts/', include('allauth.urls')),
+
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
-    path('accounts/', include('allauth.urls')),
 
     # Figma OAuth Callback (must be before catch-all)
     path('figma/callback/', FigmaCallbackView.as_view(), name='figma-callback'),
