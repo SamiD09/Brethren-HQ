@@ -34,6 +34,8 @@ function FigmaLogo() {
   );
 }
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
+
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -112,15 +114,15 @@ export default function LoginPage() {
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          <a href="/accounts/google/login/" className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/10 bg-surface-800/50 hover:bg-surface-800 text-white transition-all text-xs font-medium" title="Sign in with Google">
+          <a href={`${API_BASE}/accounts/google/login/`} className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/10 bg-surface-800/50 hover:bg-surface-800 text-white transition-all text-xs font-medium" title="Sign in with Google">
             <GoogleLogo />
             <span className="hidden sm:inline">Google</span>
           </a>
-          <a href="/accounts/github/login/" className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/10 bg-surface-800/50 hover:bg-surface-800 text-white transition-all text-xs font-medium" title="Sign in with GitHub">
+          <a href={`${API_BASE}/accounts/github/login/`} className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/10 bg-surface-800/50 hover:bg-surface-800 text-white transition-all text-xs font-medium" title="Sign in with GitHub">
             <GitHubLogo />
             <span className="hidden sm:inline">GitHub</span>
           </a>
-          <a href="/accounts/figma/login/" className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/10 bg-surface-800/50 hover:bg-surface-800 text-white transition-all text-xs font-medium" title="Sign in with Figma">
+          <a href={`${API_BASE}/accounts/figma/login/`} className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/10 bg-surface-800/50 hover:bg-surface-800 text-white transition-all text-xs font-medium" title="Sign in with Figma">
             <FigmaLogo />
             <span className="hidden sm:inline">Figma</span>
           </a>
