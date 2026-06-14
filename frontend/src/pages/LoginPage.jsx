@@ -57,8 +57,11 @@ export default function LoginPage() {
     try {
       await login(username, password);
       navigate('/');
-    } catch {
-      setError('Invalid credentials or access denied.');
+    } catch (err) {
+      const detail = err?.response?.data?.detail || err?.message || 'Invalid credentials or access denied.';
+      const errors = err?.response?.data;
+      console.error('Login failed:', { detail, errors, status: err?.response?.status });
+      setError(detail);
     } finally {
       setLoading(false);
     }
