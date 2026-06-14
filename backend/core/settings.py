@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     'allauth.account',
     'allauth.socialaccount',
     'allauth.socialaccount.providers.github',
+    'allauth.socialaccount.providers.google',
+    'allauth.socialaccount.providers.figma',
     'dj_rest_auth',
     'dj_rest_auth.registration',
     'django_filters',
@@ -272,7 +274,35 @@ SOCIALACCOUNT_PROVIDERS = {
             'name': 'GitHub',
         },
         'SCOPE': ['user:email', 'read:user', 'public_repo'],
-    }
+    },
+    'google': {
+        'APP': {
+            'client_id': os.environ.get('GOOGLE_CLIENT_ID', ''),
+            'secret': os.environ.get('GOOGLE_CLIENT_SECRET', ''),
+            'key': '',
+            'name': 'Google',
+        },
+        'SCOPE': ['profile', 'email'],
+        'AUTH_PARAMS': {
+            'access_type': 'offline',
+        },
+        'INIT_PARAMS': {
+            'display': 'popup',
+        },
+        'FIELDS': ['id', 'email', 'name', 'picture', 'locale'],
+    },
+    'figma': {
+        'APP': {
+            'client_id': os.environ.get('FIGMA_CLIENT_ID', ''),
+            'secret': os.environ.get('FIGMA_CLIENT_SECRET', ''),
+            'key': '',
+            'name': 'Figma',
+        },
+        'SCOPE': ['file_read', 'files:write'],
+        'AUTH_PARAMS': {
+            'access_type': 'offline',
+        },
+    },
 }
 SOCIALACCOUNT_STORE_TOKENS = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False

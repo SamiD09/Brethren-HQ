@@ -106,8 +106,26 @@ export const AuthProvider = ({ children }) => {
         return res.data;
     };
 
+    const handleOAuthCallback = async () => {
+        try {
+            const res = await api.get('/auth/user/');
+            setUser(res.data);
+
+            try {
+                const profileRes = await api.get('/profiles/me/');
+                setProfile(profileRes.data);
+            } catch {
+                setProfile(null);
+            }
+
+            return res.data;
+        } catch (error) {
+            throw error;
+        }
+    };
+
     return (
-        <AuthContext.Provider value={{ user, profile, login, logout, updateProfile, loading }}>
+        <AuthContext.Provider value={{ user, profile, login, logout, updateProfile, handleOAuthCallback, loading }}>
             {children}
         </AuthContext.Provider>
     );

@@ -399,6 +399,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
           {sourceType === 'figma' && showManualForm && (
             <FigmaForm
               form={form}
+              setForm={setForm}
               onChange={handleChange}
               onSubmit={handleSubmit}
               submitting={submitting}
@@ -571,20 +572,136 @@ function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, cu
   );
 }
 
-function FigmaForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
+function FigmaForm({ form, setForm, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
+  const [figmaFiles, setFigmaFiles] = useState([]);
+  const [loadingFiles, setLoadingFiles] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  useEffect(() => {
+    setLoadingFiles(true);
+    api.get('/figma/imported/')
+      .then(res => setFigmaFiles(res.data || []))
+      .catch(() => setFigmaFiles([]))
+      .finally(() => setLoadingFiles(false));
+  }, []);
+
   return (
-    <BaseForm form={form} onChange={onChange} onSubmit={onSubmit} submitting={submitting}
-      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}>
-      <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl bg-surface-800 flex items-center justify-center text-purple-400">
+    <div className="space-y-5">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
           <PenTool className="w-5 h-5" />
         </div>
         <div>
-          <p className="text-sm font-medium text-white">Figma Project</p>
-          <p className="text-xs text-slate-500">Enter your Figma project details</p>
+          <p className="text-sm font-medium text-white">Figma Design File</p>
+          <p className="text-xs text-slate-500">Select from your imported files</p>
         </div>
       </div>
-    </BaseForm>
+
+      {loadingFiles ? (
+        <div className="text-center py-6">
+          <div className="w-6 h-6 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin mx-auto" />
+        </div>
+      ) : figmaFiles.length === 0 ? (
+        <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-4 text-center">
+          <p className="text-sm text-purple-400">No imported files found</p>
+          <p className="text-xs text-purple-300 mt-1">Import files in the Figma tab first</p>
+        </div>
+      ) : (
+        <div className="space-y-2 max-h-48 overflow-y-auto">
+          {figmaFiles.map((file) => (
+            <button
+              key={file.id}
+              type="button"
+              onClick={() => {
+                setSelectedFile(file);
+                setForm({
+                  ...form,
+                  title: file.file_name,
+                  repo_url: file.figma_url,
+                  description: file.description || '',
+                  technologies: '',
+                });
+              }}
+              className={`w-full text-left p-3 rounded-xl border transition-all ${
+                selectedFile?.id === file.id
+                  ? 'border-purple-500/50 bg-purple-500/10'
+                  : 'border-white/5 bg-surface-900 hover:border-purple-500/30'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <PenTool className="w-4 h-4 text-purple-400 shrink-0" />
+                <span className="text-sm font-medium text-white truncate flex-1">{file.file_name}</span>
+              </div>
+              {(file.pages_count || file.components_count) && (
+                <p className="text-xs text-slate-500 mt-1 pl-6">
+                  {file.pages_count && `${file.pages_count} pages`}
+                  {file.pages_count && file.components_count && ' · '}
+                  {file.components_count && `${file.components_count} components`}
+                </p>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div>
+        <label className="block text-sm font-medium text-slate-300 mb-1.5">Project Title</label>
+        <input
+          type="text"
+          name="title"
+          value={form.title}
+          onChange={onChange}
+          placeholder="e.g. Mobile App Design"
+          className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-purple-500/50 transition-colors text-sm"
+        />
+      </div>
+
+      <ProjectTypeSelect
+        value={form.project_type}
+        onChange={onChange}
+        options={TYPE_OPTIONS}
+        label="Project Type"
+        customType={customType}
+        onCustomTypeChange={onCustomTypeChange}
+      />
+
+      <div>
+        <label className="block text-sm font-medium text-slate-300 mb-1.5">Description (optional)</label>
+        <textarea
+          name="description"
+          value={form.description}
+          onChange={onChange}
+          rows={3}
+          placeholder="Describe your design file"
+          className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-purple-500/50 transition-colors text-sm"
+        />
+      </div>
+
+      <div className="flex gap-3 pt-4">
+        <button
+          type="button"
+          onClick={onSubmit}
+          disabled={submitting || !selectedFile}
+          className="flex-1 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white font-semibold rounded-xl hover:from-purple-500 hover:to-purple-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+        >
+          {submitting ? 'Creating...' : 'Create Project'}
+        </button>
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex-1 py-2.5 bg-surface-900 text-slate-300 font-medium rounded-xl hover:bg-surface-800 transition-all text-sm"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-6 py-2.5 bg-surface-800 text-slate-400 font-medium rounded-xl hover:bg-surface-700 transition-all text-sm"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }
 

@@ -79,11 +79,10 @@ class FigmaConnectView(generics.GenericAPIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
-        scope = 'file_content:read file_metadata:read current_user:read projects:read'
         params = urlencode({
             'client_id':     FIGMA_CLIENT_ID,
             'redirect_uri':  FIGMA_REDIRECT_URI,
-            'scope':         scope,
+            'scope':         'file_read files:write',
             'state':         str(request.user.id),
             'response_type': 'code',
         })

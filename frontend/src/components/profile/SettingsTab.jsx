@@ -294,9 +294,12 @@ export default function SettingsTab() {
   const [success, setSuccess] = useState('');
   const [githubConnected, setGithubConnected] = useState(false);
   const [githubUser, setGithubUser] = useState('');
+  const [figmaConnected, setFigmaConnected] = useState(false);
+  const [figmaUser, setFigmaUser] = useState('');
   const [showLogoutAllConfirm, setShowLogoutAllConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showGitHubDisconnectConfirm, setShowGitHubDisconnectConfirm] = useState(false);
+  const [showFigmaDisconnectConfirm, setShowFigmaDisconnectConfirm] = useState(false);
 
   useEffect(() => {
     api.get('/github/status/')
@@ -304,6 +307,14 @@ export default function SettingsTab() {
         if (res.data.connected) {
           setGithubConnected(true);
           setGithubUser(res.data.github_username || '');
+        }
+      })
+      .catch(() => {});
+    api.get('/figma/status/')
+      .then((res) => {
+        if (res.data.connected) {
+          setFigmaConnected(true);
+          setFigmaUser(res.data.figma_handle || res.data.figma_email || '');
         }
       })
       .catch(() => {});
@@ -387,6 +398,13 @@ export default function SettingsTab() {
     setShowDeleteConfirm(true);
   };
 
+  const handleFigmaConnect = async () => {
+    try {
+      const res = await api.post('/figma/connect/');
+      window.location.href = res.data.url;
+    } catch {}
+  };
+
   const confirmGitHubDisconnect = async () => {
     try {
       await api.post('/github/disconnect/');
@@ -394,6 +412,15 @@ export default function SettingsTab() {
       setGithubUser('');
     } catch {}
     setShowGitHubDisconnectConfirm(false);
+  };
+
+  const confirmFigmaDisconnect = async () => {
+    try {
+      await api.post('/figma/disconnect/');
+      setFigmaConnected(false);
+      setFigmaUser('');
+    } catch {}
+    setShowFigmaDisconnectConfirm(false);
   };
 
   const confirmDeleteAccount = () => {
@@ -605,9 +632,12 @@ export default function SettingsTab() {
                     onDisconnect={() => setShowGitHubDisconnectConfirm(true)}
                   />
                   <ConnectorCard
-                    name="Figma" connected={false}
-                    desc="Showcase your design work"
+                    name="Figma"
+                    connected={figmaConnected}
+                    desc={figmaConnected ? figmaUser : 'Showcase your design work'}
                     icon={<svg viewBox="0 0 38 57" fill="currentColor" className="w-4 h-5"><path d="M19 28.5c0-5.247 4.253-9.5 9.5-9.5s9.5 4.253 9.5 9.5-4.253 9.5-9.5 9.5S19 33.747 19 28.5z"/><path d="M0 47.5c0-5.247 4.253-9.5 9.5-9.5H19v9.5c0 5.247-4.253 9.5-9.5 9.5S0 52.747 0 47.5z"/><path d="M19 0v19h9.5c5.247 0 9.5-4.253 9.5-9.5S33.747 0 28.5 0H19z"/><path d="M0 9.5C0 4.253 4.253 0 9.5 0H19v19H9.5C4.253 19 0 14.747 0 9.5z"/><path d="M0 28.5c0-5.247 4.253-9.5 9.5-9.5H19v19H9.5C4.253 38 0 33.747 0 28.5z"/></svg>}
+                    onConnect={handleFigmaConnect}
+                    onDisconnect={() => setShowFigmaDisconnectConfirm(true)}
                   />
                   <ConnectorCard name="Google" connected={false} desc="Sign in and sync calendar"
                     icon={<svg viewBox="0 0 24 24" className="w-5 h-5"><path fill="#EA4335" d="M5.27 9.76A7.08 7.08 0 0112 4.92c1.8 0 3.44.62 4.73 1.83l3.52-3.52C17.86 1.11 15.12 0 12 0 7.36 0 3.33 2.56 1.46 6.26l3.81 3.5z"/><path fill="#4285F4" d="M23.5 12.25c0-.82-.07-1.42-.22-2.04H12v3.85h6.6c-.27 1.67-1.06 3.08-2.25 4.03l3.58 2.77c2.08-1.92 3.57-4.75 3.57-8.6z"/><path fill="#34A853" d="M7.27 14.25c-.35-1.02-.54-2.1-.54-3.25s.2-2.23.54-3.25l-3.8-3.5C1.86 6.06 1 8.94 1 12s.86 5.94 2.46 8.25l3.81-3z"/><path fill="#FBBC05" d="M12 23c3.13 0 5.76-1.04 7.68-2.83l-3.57-2.77c-1.04.7-2.38 1.12-4.11 1.12-3.16 0-5.84-2.13-6.8-5.02L1.46 17.7C3.33 21.44 7.36 24 12 24z"/></svg>}
@@ -728,6 +758,16 @@ export default function SettingsTab() {
         isDangerous={true}
         onConfirm={confirmGitHubDisconnect}
         onCancel={() => setShowGitHubDisconnectConfirm(false)}
+      />
+
+      <ConfirmationModal
+        isOpen={showFigmaDisconnectConfirm}
+        title="Disconnect Figma"
+        message="Are you sure you want to disconnect your Figma account?"
+        confirmText="Disconnect"
+        isDangerous={true}
+        onConfirm={confirmFigmaDisconnect}
+        onCancel={() => setShowFigmaDisconnectConfirm(false)}
       />
 
       <ConfirmationModal
