@@ -302,10 +302,7 @@ SOCIALACCOUNT_PROVIDERS = {
             'key': '',
             'name': 'Figma',
         },
-        'SCOPE': ['file_read'],
-        'AUTH_PARAMS': {
-            'access_type': 'offline',
-        },
+        'SCOPE': ['file_content:read', 'file_metadata:read', 'projects:read', 'current_user:read'],
     },
 }
 SOCIALACCOUNT_STORE_TOKENS = True
