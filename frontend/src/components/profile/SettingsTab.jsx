@@ -398,11 +398,24 @@ export default function SettingsTab() {
     setShowDeleteConfirm(true);
   };
 
+  const handleGitHubConnect = async () => {
+    try {
+      const res = await api.post('/github/connect/');
+      window.location.href = res.data.url;
+    } catch (err) {
+      setError('Failed to connect GitHub');
+      console.error('GitHub connect error:', err);
+    }
+  };
+
   const handleFigmaConnect = async () => {
     try {
       const res = await api.post('/figma/connect/');
       window.location.href = res.data.url;
-    } catch {}
+    } catch (err) {
+      setError('Failed to connect Figma');
+      console.error('Figma connect error:', err);
+    }
   };
 
   const confirmGitHubDisconnect = async () => {
