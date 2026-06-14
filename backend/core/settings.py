@@ -265,7 +265,7 @@ ACCOUNT_SIGNUP_FIELDS = ['email', 'username*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'username'}
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 
-LOGIN_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = FRONTEND_URL.rstrip('/') + '/oauth/callback'
 ACCOUNT_LOGOUT_REDIRECT_URL = '/login'
 
 SOCIALACCOUNT_PROVIDERS = {

@@ -9,7 +9,9 @@ from rest_framework import viewsets, filters, status, generics
 from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
+from rest_framework_simplejwt.tokens import RefreshToken
 from django_filters.rest_framework import DjangoFilterBackend
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
@@ -445,5 +447,23 @@ def fetch_og_image(request):
 
     except requests.exceptions.RequestException:
         return Response({'og_image': '', 'title': ''})
+
+class OAuthTokenView(generics.GenericAPIView):
+    """Exchange Django session (from allauth OAuth) for JWT tokens"""
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+            'user': {
+                'id': user.id,
+                'username': user.username,
+                'email': user.email,
+            }
+        })
 
 

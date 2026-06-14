@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useContext } from 'react'
 import {
   Crown,
   Shield,
@@ -19,6 +19,7 @@ import {
   Handshake,
   GraduationCap,
 } from 'lucide-react'
+import { AuthContext } from '../context/AuthContext'
 
 /* ============================================
    INTERSECTION OBSERVER HOOK
@@ -70,7 +71,7 @@ function AnimatedCounter({ end, duration = 2000, suffix = '' }) {
 /* ============================================
    HERO SECTION
    ============================================ */
-function Hero() {
+function Hero({ user }) {
   return (
     <section id="hero" className="relative min-h-screen flex items-center justify-center overflow-hidden px-2">
       {/* Background Effects */}
@@ -107,11 +108,11 @@ function Hero() {
       {/* Content */}
       <div className="relative z-10 max-w-5xl mx-auto px-6 sm:px-8 lg:px-16 text-center">
         {/* Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-brand-500/20 text-brand-300 text-sm font-medium mb-8 animate-fade-in">
-          <Sparkles className="w-4 h-4" />
-          <span>Welcome to the Brotherhood</span>
-          <Sparkles className="w-4 h-4" />
-        </div>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-brand-500/20 text-brand-300 text-sm font-medium mb-8 animate-fade-in">
+            <Sparkles className="w-4 h-4" />
+            <span>{user ? `Welcome back, ${user.username}!` : 'Welcome to the Brotherhood'}</span>
+            <Sparkles className="w-4 h-4" />
+          </div>
 
         {/* Main Heading */}
         <h1 className="font-[family-name:var(--font-display)] text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black leading-[0.95] mb-6 animate-slide-up">
@@ -632,12 +633,58 @@ function JoinCTA() {
 
 
 /* ============================================
+   WELCOME BANNER
+   ============================================ */
+function WelcomeBanner({ username }) {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const flag = localStorage.getItem('login_welcome');
+    if (flag === 'true') {
+      const timer = setTimeout(() => {
+        setVisible(false);
+        localStorage.removeItem('login_welcome');
+      }, 5000);
+      return () => clearTimeout(timer);
+    } else {
+      setVisible(false);
+    }
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center bg-gradient-to-r from-brand-600/90 to-purple-600/90 backdrop-blur-sm px-4 py-3 shadow-lg shadow-brand-600/20">
+      <div className="flex items-center gap-3 text-white">
+        <Sparkles className="w-5 h-5 shrink-0" />
+        <span className="text-sm font-semibold">
+          Welcome back, {username}! Glad to have you here.
+        </span>
+        <button
+          onClick={() => {
+            setVisible(false);
+            localStorage.removeItem('login_welcome');
+          }}
+          className="ml-4 p-1 rounded-lg hover:bg-white/10 transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================
    MAIN HOMEPAGE
    ============================================ */
 export default function HomePage() {
+  const { user } = useContext(AuthContext);
+  const username = user?.username || '';
+
   return (
     <main>
-      <Hero />
+      {user && <WelcomeBanner username={username} />}
+      <Hero user={user} />
       <StatsBar />
       <About />
       <Values />

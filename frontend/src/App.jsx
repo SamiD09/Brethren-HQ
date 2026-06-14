@@ -3,6 +3,7 @@ import { useContext, lazy, Suspense, useEffect } from 'react';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
+import OAuthCallback from './pages/OAuthCallback';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
@@ -62,6 +63,9 @@ export default function App() {
           <Routes>
             {/* Login - Public */}
             <Route path="/login" element={<LoginPage />} />
+
+            {/* OAuth Callback - Public (no Navbar/Footer) */}
+            <Route path="/oauth/callback" element={<OAuthCallback />} />
 
             {/* Home - Public */}
             <Route path="/" element={

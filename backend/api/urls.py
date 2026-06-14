@@ -5,7 +5,7 @@ from .views import (
     ProfileViewSet, ProjectViewSet,
     GitHubStatusView, GitHubDisconnectView, GitHubReposView,
     GitHubOAuthConnectView, AvatarUploadView,
-    fetch_og_image,
+    fetch_og_image, OAuthTokenView,
 )
 from . import figma_views
 
@@ -16,6 +16,7 @@ router.register(r'projects', ProjectViewSet, basename='project')
 urlpatterns = [
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('auth/oauth/token/', OAuthTokenView.as_view(), name='oauth-token'),
 
     # GitHub Integration
     path('github/status/', GitHubStatusView.as_view(), name='github-status'),
