@@ -546,8 +546,56 @@ def iframe_proxy(request):
                 response[key] = value
         return response
 
-    except requests.exceptions.RequestException:
-        return Response({'detail': 'Failed to fetch URL'}, status=502)
+    except requests.exceptions.Timeout:
+        return Response({'detail': 'Connection timed out. The site took too long to respond.', 'error_type': 'timeout'}, status=504)
+    except requests.exceptions.ConnectionError:
+        return Response({'detail': 'Could not connect. Check that the site is online and the URL is correct.', 'error_type': 'connection_error'}, status=502)
+    except requests.exceptions.SSLError:
+        return Response({'detail': 'SSL error. The site has an invalid or misconfigured SSL certificate.', 'error_type': 'ssl_error'}, status=502)
+    except requests.exceptions.TooManyRedirects:
+        return Response({'detail': 'Too many redirects. The site might have a redirect loop.', 'error_type': 'redirect_error'}, status=502)
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def check_url(request):
+    """Check if a URL is reachable and return its status code"""
+    url = request.query_params.get('url')
+    if not url:
+        return Response({'detail': 'URL is required'}, status=400)
+
+    if not url.startswith('https://'):
+        return Response({'detail': 'Only HTTPS URLs are allowed'}, status=400)
+
+    if not is_safe_url(url):
+        return Response({'detail': 'URL blocked for security', 'error_type': 'blocked'}, status=400)
+
+    try:
+        res = requests.get(url, timeout=10, stream=True, headers={
+            'User-Agent': 'Mozilla/5.0 (compatible; BrethrenHQ/1.0)',
+        })
+        res.close()
+        return Response({
+            'reachable': True,
+            'status_code': res.status_code,
+            'content_type': res.headers.get('content-type', ''),
+            'final_url': res.url,
+        })
+    except requests.exceptions.Timeout:
+        return Response({'reachable': False, 'error_type': 'timeout', 'detail': 'Connection timed out'})
+    except requests.exceptions.ConnectionError as e:
+        reason = 'Could not connect'
+        err_str = str(e).lower()
+        if 'name does not resolve' in err_str or 'nodename nor servname' in err_str or 'getaddrinfo' in err_str:
+            reason = 'DNS lookup failed — the domain does not exist'
+        elif 'connection refused' in err_str:
+            reason = 'Connection refused — the site is down or blocking requests'
+        elif 'no route to host' in err_str:
+            reason = 'No route to host — the server may be offline'
+        return Response({'reachable': False, 'error_type': 'connection_error', 'detail': reason})
+    except requests.exceptions.SSLError:
+        return Response({'reachable': False, 'error_type': 'ssl_error', 'detail': 'SSL certificate error'})
+    except requests.exceptions.TooManyRedirects:
+        return Response({'reachable': False, 'error_type': 'redirect_error', 'detail': 'Too many redirects'})
 
 class OAuthTokenView(generics.GenericAPIView):
     """Exchange Django session (from allauth OAuth) for JWT tokens"""

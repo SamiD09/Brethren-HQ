@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, AlertTriangle, Loader2 } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 
@@ -19,23 +19,56 @@ const SOURCE_LABELS = {
 function DemoIframe({ url, ogImage }) {
   const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
   const proxyUrl = `${API_BASE}/api/preview/iframe/?url=${encodeURIComponent(url)}`;
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState('checking');
 
-  if (failed) {
+  useEffect(() => {
+    setStatus('checking');
+    fetch(`${API_BASE}/api/preview/check/?url=${encodeURIComponent(url)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.reachable) {
+          setStatus('ready');
+        } else {
+          setStatus(data.error_type || 'error');
+          setErrorDetail(data.detail || 'Could not connect to the site.');
+        }
+      })
+      .catch(() => {
+        setStatus('error');
+        setErrorDetail('Could not verify connectivity.');
+      });
+  }, [url]);
+
+  const [errorDetail, setErrorDetail] = useState('');
+
+  if (status === 'checking') {
+    return (
+      <div className="aspect-video bg-surface-900 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-slate-500" />
+      </div>
+    );
+  }
+
+  if (status !== 'ready') {
     return (
       <div className="aspect-video bg-surface-900 flex flex-col items-center justify-center gap-3 p-6">
         {ogImage ? (
-          <img src={ogImage} alt="Preview" className="w-full h-full object-cover rounded-lg" />
-        ) : (
-          <>
-            <Globe className="w-10 h-10 text-slate-600" />
-            <p className="text-sm text-slate-500 text-center">
-              Preview blocked by the site.
-              <br />
-              <a href={url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 underline mt-1 inline-block">
+          <div className="relative w-full h-full">
+            <img src={ogImage} alt="Preview" className="w-full h-full object-cover rounded-lg opacity-50" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <p className="text-sm text-slate-400 text-center mb-1">{errorDetail}</p>
+              <a href={url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 underline text-sm">
                 Open in new tab
               </a>
-            </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Globe className="w-10 h-10 text-slate-500" />
+            <p className="text-sm text-slate-400 text-center max-w-sm">{errorDetail}</p>
+            <a href={url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 underline text-sm mt-1">
+              Open in new tab instead
+            </a>
           </>
         )}
       </div>
@@ -50,7 +83,6 @@ function DemoIframe({ url, ogImage }) {
         className="w-full h-full"
         sandbox="allow-scripts allow-same-origin allow-forms"
         loading="lazy"
-        onError={() => setFailed(true)}
       />
     </div>
   );

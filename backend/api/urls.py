@@ -5,7 +5,7 @@ from .views import (
     ProfileViewSet, ProjectViewSet,
     GitHubStatusView, GitHubDisconnectView, GitHubReposView,
     GitHubOAuthConnectView, AvatarUploadView, ThumbnailUploadView,
-    fetch_og_image, iframe_proxy, OAuthTokenView,
+    fetch_og_image, iframe_proxy, check_url, OAuthTokenView,
 )
 from . import figma_views
 
@@ -27,6 +27,7 @@ urlpatterns = [
     # OG Image Preview & iframe proxy
     path('preview/og-image/', fetch_og_image, name='og-image'),
     path('preview/iframe/', iframe_proxy, name='iframe-proxy'),
+    path('preview/check/', check_url, name='check-url'),
 
     # Figma Integration
     path('figma/connect/',                   figma_views.FigmaConnectView.as_view(),            name='figma-connect'),
