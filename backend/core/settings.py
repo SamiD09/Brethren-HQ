@@ -177,7 +177,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = [
     o.strip() for o in os.environ.get(
         'CORS_ALLOWED_ORIGINS',
-        'http://localhost:5173,http://localhost:5174'
+        'http://localhost:5173,http://localhost:5174,https://brethrenhq.xyz'
     ).split(',')
 ]
 CORS_ALLOW_CREDENTIALS = True
@@ -211,7 +211,7 @@ if not DEBUG:
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in os.environ.get(
         'CSRF_TRUSTED_ORIGINS',
-        'http://localhost:5173,http://localhost:5174'
+        'http://localhost:5173,http://localhost:5174,https://brethrenhq.xyz'
     ).split(',')
 ]
 

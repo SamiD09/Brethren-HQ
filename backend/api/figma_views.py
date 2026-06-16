@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.views import View
 from django.contrib.auth.models import User
 from rest_framework import status, generics
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
@@ -27,7 +28,7 @@ FIGMA_CLIENT_ID     = os.environ.get('FIGMA_CLIENT_ID', '')
 FIGMA_CLIENT_SECRET = os.environ.get('FIGMA_CLIENT_SECRET', '')
 FIGMA_REDIRECT_URI  = os.environ.get(
     'FIGMA_REDIRECT_URI',
-    'http://localhost:8000/api/figma/callback/'
+    'https://brethrenhq.xyz/api/figma/callback/'
 )
 
 FIGMA_AUTH_URL  = 'https://www.figma.com/oauth'
@@ -115,6 +116,7 @@ def get_valid_token(user):
 # ─── Step 1: Generate OAuth URL ───────────────────────────────────────────────
 
 class FigmaConnectView(generics.GenericAPIView):
+    authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):

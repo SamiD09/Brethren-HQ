@@ -458,6 +458,7 @@ class GitHubReposView(generics.GenericAPIView):
 
 class GitHubOAuthConnectView(generics.GenericAPIView):
     """Create Django session and return GitHub OAuth connect URL"""
+    authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
