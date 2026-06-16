@@ -15,15 +15,17 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # === SECURITY ===
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('true', '1', 'yes')
+
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
-    raise ImproperlyConfigured(
-        'DJANGO_SECRET_KEY environment variable is required. '
-        'Set it in backend/.env for local development '
-        'or in your hosting provider for production.'
-    )
-
-DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('true', '1', 'yes')
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-dev-only-not-for-production'
+    else:
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY environment variable is required in production. '
+            'Set it in your hosting provider\'s environment variables.'
+        )
 
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS',
