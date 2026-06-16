@@ -36,6 +36,7 @@ class AvatarUploadSerializer(serializers.Serializer):
             width, height = get_image_dimensions(file)
             if width > 4000 or height > 4000:
                 raise serializers.ValidationError("Image dimensions too large (max 4000x4000)")
+            file.seek(0)
         except Exception:
             raise serializers.ValidationError("Cannot read image dimensions")
         return file
@@ -208,6 +209,16 @@ class ProfileListSerializer(serializers.ModelSerializer):
 
     def get_github_connected(self, obj):
         return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not instance.whatsapp_public:
+            data.pop('whatsapp_number', None)
+        if not instance.contact_email_public:
+            data.pop('contact_email', None)
+        if not instance.location_public:
+            data.pop('location', None)
+        return data
 
 
 class ProjectListSerializer(serializers.ModelSerializer):

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, RefreshCw, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen, Link, Plus } from 'lucide-react';
+import { PenTool, ExternalLink, Loader2, AlertCircle, Check, X, Eye, EyeOff, Trash2, ChevronRight, LogOut, FileText, Layers, Users, FolderOpen, Link, Plus } from 'lucide-react';
 import api from '../../services/api';
 
 export default function FigmaTab() {

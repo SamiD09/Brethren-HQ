@@ -19,13 +19,15 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('true', '1',
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
+    from django.core.management.utils import get_random_secret_key
+    SECRET_KEY = get_random_secret_key()
     import warnings
     warnings.warn(
-        'DJANGO_SECRET_KEY not set. Using a fallback. '
-        'Set DJANGO_SECRET_KEY in your hosting provider\'s environment variables for production security.',
+        'DJANGO_SECRET_KEY not set. A random key was generated, but it will change '
+        'on every restart. Set DJANGO_SECRET_KEY in your hosting provider\'s '
+        'environment variables for production.',
         RuntimeWarning,
     )
-    SECRET_KEY = 'django-insecure-fallback-key-not-for-production'
 
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS',
@@ -45,7 +47,6 @@ INSTALLED_APPS = [
     # Third-party
     'corsheaders',
     'rest_framework',
-    'rest_framework.authtoken',
     'rest_framework_simplejwt',
     'allauth',
     'allauth.account',

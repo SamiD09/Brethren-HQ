@@ -1,7 +1,8 @@
 import logging
+import socket
 import requests
 from bs4 import BeautifulSoup
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from django.db import models
 from django.conf import settings
 from django.contrib.auth import login as django_login
@@ -27,6 +28,35 @@ from .permissions import IsOwnerOrReadOnly, IsProfileOwnerOrReadOnly
 from .throttles import GitHubReposThrottle, OGImageThrottle, FileUploadThrottle
 
 logger = logging.getLogger(__name__)
+
+# ─── SSRF Protection ─────────────────────────────────────────────────────────
+
+PRIVATE_IP_PREFIXES = (
+    '10.', '172.16.', '172.17.', '172.18.', '172.19.',
+    '172.20.', '172.21.', '172.22.', '172.23.', '172.24.',
+    '172.25.', '172.26.', '172.27.', '172.28.', '172.29.',
+    '172.30.', '172.31.', '192.168.', '127.', '0.',
+)
+PRIVATE_HOSTNAMES = ('localhost', '127.0.0.1', '::1', '0.0.0.0')
+
+def is_safe_url(url):
+    """Block requests to private/internal IPs to prevent SSRF."""
+    try:
+        parsed = urlparse(url)
+        hostname = parsed.hostname or ''
+        if hostname.lower() in PRIVATE_HOSTNAMES:
+            return False
+        try:
+            ips = socket.getaddrinfo(hostname, 80)
+            for family, _, _, _, sockaddr in ips:
+                ip = sockaddr[0]
+                if ip.startswith(PRIVATE_IP_PREFIXES):
+                    return False
+        except (socket.gaierror, OSError):
+            return False
+        return True
+    except Exception:
+        return False
 
 
 class StandardPagination(PageNumberPagination):
@@ -453,6 +483,9 @@ def fetch_og_image(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    if not is_safe_url(url):
+        return Response({'og_image': '', 'title': ''})
+
     try:
         response = requests.get(url, timeout=10, headers={
             'User-Agent': 'Mozilla/5.0 (compatible; BrethrenHQ/1.0)'
@@ -489,6 +522,9 @@ def iframe_proxy(request):
 
     if not url.startswith('https://'):
         return Response({'detail': 'Only HTTPS URLs are allowed'}, status=400)
+
+    if not is_safe_url(url):
+        return Response({'detail': 'URL blocked for security'}, status=400)
 
     try:
         res = requests.get(url, timeout=15, stream=True, headers={

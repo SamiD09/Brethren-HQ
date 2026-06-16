@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { GitBranch, PenTool, FileText, ExternalLink, Loader2, AlertCircle, Link, Check, X, ChevronRight, Plus } from 'lucide-react';
+import { GitBranch, PenTool, FileText, Loader2, AlertCircle, Link, Check, X, ChevronRight, Plus } from 'lucide-react';
 import api from '../../services/api';
 import { TYPE_OPTIONS } from '../../utils/badges';
 import { useFormState } from '../../hooks/useFormState';

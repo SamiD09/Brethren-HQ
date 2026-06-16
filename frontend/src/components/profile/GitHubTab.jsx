@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { GitBranch, Link2Off, RefreshCw, AlertCircle, ExternalLink, Globe, FolderGit2, Loader2 } from 'lucide-react';
+import { GitBranch, Link2Off, RefreshCw, AlertCircle, Globe, FolderGit2, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 import ConfirmationModal from '../shared/ConfirmationModal';
 import { BADGE_MAP, BADGE_LABEL } from '../../utils/badges';

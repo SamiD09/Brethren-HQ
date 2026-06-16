@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useContext } from 'react'
 import {
-  Crown,
   Shield,
   Users,
   Flame,
@@ -12,7 +11,6 @@ import {
   Star,
   ArrowRight,
   ChevronDown,
-  Menu,
   X,
   Sparkles,
   Target,

@@ -121,6 +121,7 @@ class FigmaConnectView(generics.GenericAPIView):
 
         oauth_state = secrets.token_hex(16)
         request.session['figma_oauth_state'] = oauth_state
+        request.session['figma_oauth_user_id'] = request.user.id
 
         params = urlencode({
             'client_id':     FIGMA_CLIENT_ID,
@@ -222,10 +223,16 @@ class FigmaCallbackView(View):
             logger.warning(f"Failed to fetch Figma user info: {exc}")
 
         from django.contrib.auth.models import User
+        user_id = request.session.pop('figma_oauth_user_id', None)
+        if not user_id:
+            logger.error("No figma_oauth_user_id in session")
+            return HttpResponseRedirect(
+                f"{FRONTEND_PROFILE_URL}?figma_error=session_expired"
+            )
         try:
-            user = User.objects.get(id=int(state))
-        except (User.DoesNotExist, ValueError):
-            logger.error(f"User not found for state={state}")
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            logger.error(f"User not found for id={user_id}")
             return HttpResponseRedirect(
                 f"{FRONTEND_PROFILE_URL}?figma_error=user_not_found"
             )
