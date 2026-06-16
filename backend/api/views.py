@@ -13,6 +13,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
 from rest_framework_simplejwt.tokens import RefreshToken
+import django_filters
 from django_filters.rest_framework import DjangoFilterBackend
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
@@ -134,6 +135,14 @@ class ProfileViewSet(viewsets.ModelViewSet):
             )
 
 
+class ProjectFilter(django_filters.FilterSet):
+    project_type = django_filters.CharFilter(lookup_expr='exact')
+    technologies = django_filters.CharFilter(lookup_expr='icontains')
+
+    class Meta:
+        model = Project
+        fields = ['project_type', 'technologies']
+
 class ProjectViewSet(viewsets.ModelViewSet):
     """
     Projects: list/retrieve is public (only public projects shown to unauthenticated users).
@@ -143,9 +152,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
     serializer_class = ProjectSerializer
     permission_classes = [IsOwnerOrReadOnly]
     pagination_class = StandardPagination
+    filterset_class = ProjectFilter
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'description', 'repo_name', 'owner__username']
-    ordering_fields = ['created_at', 'title', 'owner']
+    search_fields = ['title', 'description', 'repo_name', 'technologies', 'owner__username']
+    ordering_fields = ['created_at', 'title']
     ordering = ['-created_at']
 
     def get_serializer_class(self):
@@ -596,6 +606,40 @@ def check_url(request):
         return Response({'reachable': False, 'error_type': 'ssl_error', 'detail': 'SSL certificate error'})
     except requests.exceptions.TooManyRedirects:
         return Response({'reachable': False, 'error_type': 'redirect_error', 'detail': 'Too many redirects'})
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def screenshot_preview(request):
+    """Return a screenshot URL for a given website URL via Microlink API"""
+    url = request.query_params.get('url')
+    if not url:
+        return Response({'detail': 'URL is required'}, status=400)
+
+    if not url.startswith('https://'):
+        return Response({'detail': 'Only HTTPS URLs are allowed'}, status=400)
+
+    if not is_safe_url(url):
+        return Response({'detail': 'URL blocked for security'}, status=400)
+
+    try:
+        params = urlencode({'url': url, 'screenshot': 'true', 'meta': 'false', 'overlay.browser': 'dark', 'waitUntil': 'load'})
+        microlink_url = f'https://api.microlink.io/?{params}'
+        res = requests.get(microlink_url, timeout=15)
+        data = res.json()
+
+        if data.get('status') == 'success' and data.get('data', {}).get('screenshot', {}).get('url'):
+            screenshot = data['data']['screenshot']
+            return Response({
+                'screenshot_url': screenshot['url'],
+                'width': screenshot.get('width'),
+                'height': screenshot.get('height'),
+            })
+
+        return Response({'screenshot_url': None, 'detail': 'Could not generate screenshot'})
+
+    except requests.exceptions.RequestException as e:
+        logger.warning(f"Screenshot failed for {url}: {e}")
+        return Response({'screenshot_url': None, 'detail': str(e)[:100]})
 
 class OAuthTokenView(generics.GenericAPIView):
     """Exchange Django session (from allauth OAuth) for JWT tokens"""

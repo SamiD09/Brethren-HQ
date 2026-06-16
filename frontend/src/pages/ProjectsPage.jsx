@@ -1,9 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, GitBranch, Code2, ArrowRight, Loader2 } from 'lucide-react';
+import { ExternalLink, GitBranch, Code2, ArrowRight, Loader2, Search, X } from 'lucide-react';
 import api from '../services/api';
-import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
+import { BADGE_MAP, BADGE_LABEL, TYPE_OPTIONS } from '../utils/badges';
 import CardPreview from '../components/shared/CardPreview';
+
+const SORT_OPTIONS = [
+  { value: '-created_at', label: 'Newest' },
+  { value: 'created_at', label: 'Oldest' },
+  { value: 'title', label: 'A–Z' },
+];
 
 function ProjectSkeleton() {
   return (
@@ -27,18 +33,28 @@ export default function ProjectsPage() {
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
 
-  useEffect(() => {
-    fetchPage(1, true);
-  }, []);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('-created_at');
 
-  const fetchPage = async (pageNum, replace = false) => {
+  const buildQuery = useCallback((pageNum) => {
+    const params = new URLSearchParams();
+    params.set('page', pageNum);
+    if (search.trim()) params.set('search', search.trim());
+    if (category) params.set('project_type', category);
+    params.set('ordering', sort);
+    return params.toString();
+  }, [search, category, sort]);
+
+  const fetchPage = useCallback(async (pageNum, replace = false) => {
     if (replace) {
       setLoading(true);
     } else {
       setLoadingMore(true);
     }
     try {
-      const res = await api.get(`/projects/?page=${pageNum}`);
+      const qs = buildQuery(pageNum);
+      const res = await api.get(`/projects/?${qs}`);
       const data = res.data.results || [];
       if (replace) {
         setProjects(data);
@@ -53,6 +69,25 @@ export default function ProjectsPage() {
       setLoading(false);
       setLoadingMore(false);
     }
+  }, [buildQuery]);
+
+  useEffect(() => {
+    fetchPage(1, true);
+  }, [fetchPage]);
+
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value);
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      fetchPage(1, true);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearch('');
+    fetchPage(1, true);
   };
 
   if (loading) {
@@ -85,10 +120,51 @@ export default function ProjectsPage() {
         </p>
       </div>
 
+      {/* Search & Filters */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-8">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <input
+            type="text"
+            value={search}
+            onChange={handleSearchChange}
+            onKeyDown={handleSearchKeyDown}
+            placeholder="Search projects by name, tech, or description..."
+            className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-800 border border-white/5 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20 transition-all"
+          />
+          {search && (
+            <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="px-3 py-2.5 rounded-xl bg-surface-800 border border-white/5 text-sm text-slate-300 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20 transition-all appearance-none cursor-pointer"
+        >
+          <option value="">All Categories</option>
+          {TYPE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          className="px-3 py-2.5 rounded-xl bg-surface-800 border border-white/5 text-sm text-slate-300 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20 transition-all appearance-none cursor-pointer"
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </div>
+
       <div>
         {!Array.isArray(projects) || projects.length === 0 ? (
           <div className="py-12 text-center text-slate-500">
-            No projects found. Be the first to add one!
+            No projects match your filters. Try adjusting your search.
           </div>
         ) : (
           <>
@@ -143,7 +219,6 @@ export default function ProjectsPage() {
               ))}
             </div>
 
-            {/* Load More */}
             {hasNext && (
               <div className="mt-12 text-center">
                 <button

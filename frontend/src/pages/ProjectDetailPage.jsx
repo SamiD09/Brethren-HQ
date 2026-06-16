@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, AlertTriangle, Loader2, Play } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, Loader2 } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
 
 const SOURCE_ICONS = {
   github: GitBranch,
@@ -15,43 +17,6 @@ const SOURCE_LABELS = {
   figma: 'Figma Design',
   manual: 'Manual Entry',
 };
-
-function DemoIframe({ url, ogImage }) {
-  const [showIframe, setShowIframe] = useState(false);
-  const [iframeFailed, setIframeFailed] = useState(false);
-
-  if (showIframe && !iframeFailed) {
-    return (
-      <div className="aspect-video relative bg-surface-900">
-        <iframe
-          src={url}
-          title="Live Preview"
-          className="w-full h-full"
-          sandbox="allow-scripts allow-same-origin allow-forms"
-          loading="lazy"
-          onError={() => setIframeFailed(true)}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className="aspect-video bg-gradient-to-br from-surface-800 to-surface-900 flex flex-col items-center justify-center gap-3 group cursor-pointer hover:from-surface-700 hover:to-surface-800 transition-all"
-    >
-      <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-brand-500/10 text-brand-400 group-hover:bg-brand-500/20 group-hover:scale-110 transition-all">
-        <Play className="w-8 h-8 ml-0.5" />
-      </div>
-      <p className="text-xs text-slate-500 group-hover:text-slate-300 transition-colors">Launch Live Demo</p>
-      {iframeFailed && (
-        <p className="text-xs text-amber-400/70">Iframe blocked — opening in new tab</p>
-      )}
-    </a>
-  );
-}
 
 function TechChip({ name }) {
   return (
@@ -67,8 +32,8 @@ export default function ProjectDetailPage() {
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [screenshotUrl, setScreenshotUrl] = useState('');
 
-  // Scroll to top whenever this page mounts
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
@@ -90,6 +55,24 @@ export default function ProjectDetailPage() {
     };
     fetchProject();
   }, [projectId]);
+
+  useEffect(() => {
+    if (!project) return;
+    if (project.og_image_url) {
+      setScreenshotUrl(project.og_image_url);
+      return;
+    }
+    if (!project.demo_url) {
+      setScreenshotUrl('');
+      return;
+    }
+    fetch(`${API_BASE}/api/preview/screenshot/?url=${encodeURIComponent(project.demo_url)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.screenshot_url) setScreenshotUrl(data.screenshot_url);
+      })
+      .catch(() => {});
+  }, [project]);
 
   if (loading) {
     return (
@@ -120,7 +103,6 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="py-16 md:py-24 max-w-6xl mx-auto px-6 sm:px-8 lg:px-16">
-      {/* Back button */}
       <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-2 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
@@ -135,10 +117,24 @@ export default function ProjectDetailPage() {
       )}
 
       <div className="max-w-5xl mx-auto">
-        {/* Hero — Live Preview, OG Image, or Source Icon */}
+        {/* Hero — Screenshot, OG Image, or Source Icon */}
         <div className="glass rounded-3xl overflow-hidden mb-8">
-          {project.demo_url ? (
-            <DemoIframe url={project.demo_url} ogImage={project.og_image_url} />
+          {screenshotUrl ? (
+            <div className="aspect-video relative">
+              <img src={screenshotUrl} alt={project.title} loading="lazy" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-surface-900 via-surface-900/30 to-transparent" />
+              {project.demo_url && (
+                <a
+                  href={project.demo_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/90 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-lg"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Launch Live Demo
+                </a>
+              )}
+            </div>
           ) : project.og_image_url ? (
             <div className="aspect-video relative">
               <img src={project.og_image_url} alt={project.title} loading="lazy" className="w-full h-full object-cover" />
@@ -158,7 +154,6 @@ export default function ProjectDetailPage() {
           )}
 
           <div className="p-5 md:p-10">
-            {/* Badges row */}
             <div className="flex flex-wrap items-center gap-2 mb-4">
               {project.source && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-800 text-slate-400 border border-white/5">
@@ -182,7 +177,6 @@ export default function ProjectDetailPage() {
               {project.title || project.repo_name || 'Untitled Project'}
             </h1>
 
-            {/* Owner */}
             <Link
               to={`/profile/${project.owner.username}`}
               className="inline-flex items-center gap-2 mb-5 px-3 py-1.5 rounded-full bg-surface-800/60 border border-white/5 hover:border-brand-500/30 hover:text-brand-300 transition-all text-sm text-slate-400"
@@ -192,7 +186,6 @@ export default function ProjectDetailPage() {
               <span className="font-semibold text-white">{project.owner.username}</span>
             </Link>
 
-            {/* Meta row */}
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
@@ -206,7 +199,7 @@ export default function ProjectDetailPage() {
           </div>
         </div>
 
-        {/* Figma embed (separate from hero) */}
+        {/* Figma embed */}
         {project.source === 'figma' && project.repo_url && (
           <div className="glass rounded-2xl overflow-hidden mb-8">
             <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
@@ -229,9 +222,7 @@ export default function ProjectDetailPage() {
 
         {/* Content grid */}
         <div className="grid lg:grid-cols-3 gap-8">
-          {/* Main content */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Description */}
             {project.description && (
               <div className="glass rounded-2xl p-6 md:p-8">
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-white mb-4">About</h2>
@@ -239,7 +230,6 @@ export default function ProjectDetailPage() {
               </div>
             )}
 
-            {/* Technologies */}
             {project.technologies && (
               <div className="glass rounded-2xl p-6 md:p-8">
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-white mb-4">Technologies Used</h2>
@@ -252,9 +242,7 @@ export default function ProjectDetailPage() {
             )}
           </div>
 
-          {/* Sidebar */}
           <div className="space-y-6">
-            {/* Links */}
             <div className="glass rounded-2xl p-6">
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white mb-4">Links</h3>
               <div className="space-y-3">
@@ -293,7 +281,6 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            {/* Source info */}
             <div className="glass rounded-2xl p-6">
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white mb-3">Source</h3>
               <div className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 border border-white/5">
