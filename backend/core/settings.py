@@ -322,6 +322,7 @@ SOCIALACCOUNT_PROVIDERS = {
         'FIELDS': ['id', 'email', 'name', 'picture', 'locale'],
     },
     'figma': {
+        'ADAPTER': 'core.figma_adapter.FixedFigmaOAuth2Adapter',
         'APP': {
             'client_id': os.environ.get('FIGMA_CLIENT_ID', ''),
             'secret': os.environ.get('FIGMA_CLIENT_SECRET', ''),
