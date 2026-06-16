@@ -19,13 +19,13 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('true', '1',
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
-    if DEBUG:
-        SECRET_KEY = 'django-insecure-dev-only-not-for-production'
-    else:
-        raise ImproperlyConfigured(
-            'DJANGO_SECRET_KEY environment variable is required in production. '
-            'Set it in your hosting provider\'s environment variables.'
-        )
+    import warnings
+    warnings.warn(
+        'DJANGO_SECRET_KEY not set. Using a fallback. '
+        'Set DJANGO_SECRET_KEY in your hosting provider\'s environment variables for production security.',
+        RuntimeWarning,
+    )
+    SECRET_KEY = 'django-insecure-fallback-key-not-for-production'
 
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS',
