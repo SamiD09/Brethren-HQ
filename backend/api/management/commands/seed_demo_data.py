@@ -100,10 +100,12 @@ MANUAL_PROJECTS = [
 ]
 
 DEMO_URLS = [
-    "https://example.com/demo",
-    "https://demo.example.com/app",
-    "https://app.example.com/overview",
-    "https://projects.example.com/portfolio",
+    "https://www.google.com",
+    "https://www.youtube.com",
+    "https://www.github.com",
+    "https://www.wikipedia.org",
+    "https://www.stackoverflow.com",
+    "https://www.figma.com",
 ]
 
 SOURCE_WEIGHTS = [

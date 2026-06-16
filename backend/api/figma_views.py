@@ -7,6 +7,8 @@ from urllib.parse import urlencode
 from datetime import datetime
 
 from django.utils import timezone
+from django.views import View
+from django.contrib.auth.models import User
 from rest_framework import status, generics
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -32,7 +34,7 @@ FIGMA_API_BASE  = 'https://api.figma.com/v1'
 
 FRONTEND_PROFILE_URL = os.environ.get(
     'FRONTEND_URL',
-    'https://brethrenhq.xyz'
+    'http://localhost:5173'
 )
 
 
@@ -136,8 +138,6 @@ class FigmaConnectView(generics.GenericAPIView):
 
 # ─── Step 2: OAuth Callback ───────────────────────────────────────────────────
 
-from django.views import View
-
 class FigmaCallbackView(View):
     """Figma OAuth callback - exchanges code for token, redirects to profile"""
 
@@ -222,7 +222,6 @@ class FigmaCallbackView(View):
         except Exception as exc:
             logger.warning(f"Failed to fetch Figma user info: {exc}")
 
-        from django.contrib.auth.models import User
         user_id = request.session.pop('figma_oauth_user_id', None)
         if not user_id:
             logger.error("No figma_oauth_user_id in session")
@@ -354,12 +353,12 @@ class FigmaFilesView(generics.GenericAPIView):
                                                     'team_name':     team_name,
                                                     'project_name':  proj_name,
                                                 })
-                                    except Exception:
-                                        pass
-                        except Exception:
-                            pass
-        except Exception:
-            pass
+                                    except Exception as exc:
+                                        logger.warning(f"Failed to fetch project files: {exc}")
+                        except Exception as exc:
+                            logger.warning(f"Failed to process team projects: {exc}")
+        except Exception as exc:
+            logger.warning(f"Failed to process Figma teams: {exc}")
 
         seen = set()
         unique_files = []
