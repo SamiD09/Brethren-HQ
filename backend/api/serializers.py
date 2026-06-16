@@ -3,7 +3,6 @@ from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
-from allauth.socialaccount.models import SocialAccount
 from dj_rest_auth.serializers import UserDetailsSerializer
 from .models import Profile, Project
 
@@ -116,14 +115,14 @@ class ProfileSerializer(serializers.ModelSerializer):
         return value
 
     def get_github_connected(self, obj):
-        return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
+        accounts = [a for a in obj.user.socialaccount_set.all()]
+        return any(a.provider == 'github' for a in accounts)
 
     def get_github_username(self, obj):
-        try:
-            account = SocialAccount.objects.get(user=obj.user, provider='github')
-            return account.extra_data.get('login', '')
-        except SocialAccount.DoesNotExist:
-            return ''
+        accounts = [a for a in obj.user.socialaccount_set.all() if a.provider == 'github']
+        if accounts:
+            return accounts[0].extra_data.get('login', '')
+        return ''
 
 
 class ProfilePublicSerializer(serializers.ModelSerializer):
@@ -173,14 +172,14 @@ class ProfilePublicSerializer(serializers.ModelSerializer):
         return data
 
     def get_github_connected(self, obj):
-        return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
+        accounts = [a for a in obj.user.socialaccount_set.all()]
+        return any(a.provider == 'github' for a in accounts)
 
     def get_github_username(self, obj):
-        try:
-            account = SocialAccount.objects.get(user=obj.user, provider='github')
-            return account.extra_data.get('login', '')
-        except SocialAccount.DoesNotExist:
-            return ''
+        accounts = [a for a in obj.user.socialaccount_set.all() if a.provider == 'github']
+        if accounts:
+            return accounts[0].extra_data.get('login', '')
+        return ''
 
 
 class ProfileListSerializer(serializers.ModelSerializer):
@@ -208,7 +207,8 @@ class ProfileListSerializer(serializers.ModelSerializer):
         }
 
     def get_github_connected(self, obj):
-        return SocialAccount.objects.filter(user=obj.user, provider='github').exists()
+        accounts = [a for a in obj.user.socialaccount_set.all()]
+        return any(a.provider == 'github' for a in accounts)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

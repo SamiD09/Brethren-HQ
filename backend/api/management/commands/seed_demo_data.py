@@ -180,6 +180,7 @@ class Command(BaseCommand):
         site.save()
 
         users_created = 0
+        profiles_created = 0
         projects_created = 0
 
         for data in TEST_USERS:
@@ -211,6 +212,7 @@ class Command(BaseCommand):
                 },
             )
             if profile_created:
+                profiles_created += 1
                 self.stdout.write(f"  Created profile for {data['username']}")
 
             existing_count = Project.objects.filter(owner=user).count()
@@ -226,7 +228,7 @@ class Command(BaseCommand):
         self.stdout.write("")
         self.stdout.write(self.style.SUCCESS("Seed complete"))
         self.stdout.write(f"  Users created:     {users_created}")
-        self.stdout.write(f"  Profiles created:  {sum(1 for d in TEST_USERS if Profile.objects.filter(user__username=d['username']).exists())}")
+        self.stdout.write(f"  Profiles created:  {profiles_created}")
         self.stdout.write(f"  Projects created:  {projects_created}")
         total = Project.objects.count()
         self.stdout.write(f"  Total projects:    {total}")

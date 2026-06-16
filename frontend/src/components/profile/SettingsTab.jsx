@@ -7,6 +7,9 @@ import { useFormState } from '../../hooks/useFormState';
 import { isValidUrl } from '../../utils/validators';
 import ConfirmationModal from '../shared/ConfirmationModal';
 import AvatarUpload from '../shared/AvatarUpload';
+import NameChangeForm from './forms/NameChangeForm';
+import EmailChangeForm from './forms/EmailChangeForm';
+import PasswordChangeForm from './forms/PasswordChangeForm';
 
 const sections = [
   { id: 'profile', label: 'Profile', icon: User },
@@ -113,175 +116,6 @@ function ConnectorCard({ name, connected, desc, icon, onConnect, onDisconnect })
         </span>
       )}
     </div>
-  );
-}
-
-function PasswordChangeForm() {
-  const [form, setForm] = useState({ old_password: '', new_password1: '', new_password2: '' });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const handleChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setError('');
-    setSuccess('');
-    try {
-      await api.post('/auth/password/change/', form);
-      setSuccess('Password changed successfully!');
-      setForm({ old_password: '', new_password1: '', new_password2: '' });
-    } catch (err) {
-      const data = err.response?.data;
-      if (data) {
-        const msgs = Object.values(data).flat().join(' ');
-        setError(msgs || 'Failed to change password');
-      } else {
-        setError('Failed to change password');
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl">{error}</div>}
-      {success && <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs p-3 rounded-xl">{success}</div>}
-      <input type="password" name="old_password" value={form.old_password} onChange={handleChange} required placeholder="Current password"
-        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
-      <input type="password" name="new_password1" value={form.new_password1} onChange={handleChange} required placeholder="New password"
-        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
-      <input type="password" name="new_password2" value={form.new_password2} onChange={handleChange} required placeholder="Confirm new password"
-        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
-      <button type="submit" disabled={saving}
-        className="px-5 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
-        {saving ? 'Updating...' : 'Update Password'}
-      </button>
-    </form>
-  );
-}
-
-function EmailChangeForm() {
-  const [email, setEmail] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setError('');
-    setSuccess('');
-    try {
-      await api.patch('/auth/user/', { email });
-      setSuccess('Email updated successfully!');
-    } catch (err) {
-      const data = err.response?.data;
-      if (data) {
-        const msgs = Object.values(data).flat().join(' ');
-        setError(msgs || 'Failed to update email');
-      } else {
-        setError('Failed to update email');
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl">{error}</div>}
-      {success && <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs p-3 rounded-xl">{success}</div>}
-      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="New email address"
-        className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
-      <button type="submit" disabled={saving}
-        className="px-5 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
-        {saving ? 'Updating...' : 'Update Email'}
-      </button>
-    </form>
-  );
-}
-
-function NameChangeForm() {
-  const { user } = useContext(AuthContext);
-  const [nameForm, setNameForm] = useState({ first_name: '', last_name: '', username: '' });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  useEffect(() => {
-    if (user) {
-      setNameForm({
-        first_name: user.first_name || '',
-        last_name: user.last_name || '',
-        username: user.username || '',
-      });
-    }
-  }, [user]);
-
-  const handleNameChange = (e) => {
-    setNameForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  };
-
-  const handleNameSubmit = async (e) => {
-    e.preventDefault();
-    if (!nameForm.username.trim()) {
-      setError('Username is required');
-      return;
-    }
-    setSaving(true);
-    setError('');
-    setSuccess('');
-    try {
-      await api.patch('/auth/user/', {
-        first_name: nameForm.first_name,
-        last_name: nameForm.last_name,
-        username: nameForm.username,
-      });
-      setSuccess('Updated successfully!');
-    } catch (err) {
-      const data = err.response?.data;
-      setError(data ? Object.values(data).flat().join(' ') : 'Failed to update');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleNameSubmit} className="space-y-3">
-      {error && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs p-3 rounded-xl">{error}</div>
-      )}
-      {success && (
-        <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs p-3 rounded-xl">{success}</div>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs text-slate-400 mb-1">First Name</label>
-          <input type="text" name="first_name" value={nameForm.first_name} onChange={handleNameChange} placeholder="First"
-            className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
-        </div>
-        <div>
-          <label className="block text-xs text-slate-400 mb-1">Last Name</label>
-          <input type="text" name="last_name" value={nameForm.last_name} onChange={handleNameChange} placeholder="Last"
-            className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
-        </div>
-      </div>
-      <div>
-        <label className="block text-xs text-slate-400 mb-1">Username <span className="text-slate-600">(changes your /profile/... URL)</span></label>
-        <input type="text" name="username" value={nameForm.username} onChange={handleNameChange} required placeholder="username"
-          className="w-full bg-surface-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-500/50 transition-colors placeholder-slate-500" />
-      </div>
-      <button type="submit" disabled={saving}
-        className="px-5 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">
-        {saving ? 'Saving...' : 'Save Name & Username'}
-      </button>
-    </form>
   );
 }
 
@@ -423,7 +257,7 @@ export default function SettingsTab() {
       await api.post('/github/disconnect/');
       setGithubConnected(false);
       setGithubUser('');
-    } catch {}
+    } catch (e) { console.warn('GitHub disconnect failed', e); }
     setShowGitHubDisconnectConfirm(false);
   };
 
@@ -432,7 +266,7 @@ export default function SettingsTab() {
       await api.post('/figma/disconnect/');
       setFigmaConnected(false);
       setFigmaUser('');
-    } catch {}
+    } catch (e) { console.warn('Figma disconnect failed', e); }
     setShowFigmaDisconnectConfirm(false);
   };
 
@@ -640,7 +474,7 @@ export default function SettingsTab() {
                       try {
                         const res = await api.post('/github/connect/', { next: `${window.location.origin}/brothers` });
                         window.location.href = res.data.url;
-                      } catch {}
+                      } catch (e) { console.warn('GitHub connect failed', e); }
                     }}
                     onDisconnect={() => setShowGitHubDisconnectConfirm(true)}
                   />

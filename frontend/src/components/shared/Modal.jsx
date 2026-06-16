@@ -33,6 +33,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
   useEffect(() => {
     if (!isOpen) return;
+    const previousFocus = document.activeElement;
     document.addEventListener('keydown', handleKeyDown);
     document.body.style.overflow = 'hidden';
     const focusable = contentRef.current?.querySelectorAll(
@@ -42,6 +43,9 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
     };
   }, [isOpen, handleKeyDown]);
 

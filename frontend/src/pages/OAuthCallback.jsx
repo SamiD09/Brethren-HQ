@@ -20,7 +20,7 @@ export default function OAuthCallback() {
         localStorage.removeItem('refresh_token');
         delete api.defaults.headers['Authorization'];
 
-        const tokenRes = await api.get('/auth/oauth/token/');
+        const tokenRes = await api.post('/auth/oauth/token/');
 
         if (cancelled) return;
 

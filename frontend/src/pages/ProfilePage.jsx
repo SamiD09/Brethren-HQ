@@ -61,7 +61,7 @@ export default function ProfilePage() {
       }
     };
     fetchProfile();
-  }, [username, user]);
+  }, [username]);
 
   if (loading) {
     return (

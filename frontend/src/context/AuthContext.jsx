@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect } from 'react';
 import api from '../services/api';
 
 export const AuthContext = createContext();
@@ -9,38 +9,40 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        let cancelled = false;
         const checkAuth = async () => {
             try {
-                // Check if token exists in localStorage
                 const token = localStorage.getItem('access_token');
                 if (!token) {
-                    setLoading(false);
+                    if (!cancelled) setLoading(false);
                     return;
                 }
 
-                // If token exists, fetch user data
                 const res = await api.get('/auth/user/');
+                if (cancelled) return;
                 setUser(res.data);
                 
                 try {
                     const profileRes = await api.get('/profiles/me/');
-                    setProfile(profileRes.data);
+                    if (!cancelled) setProfile(profileRes.data);
                 } catch (err) {
                     console.error('Failed to fetch profile:', err);
-                    setProfile(null);
+                    if (!cancelled) setProfile(null);
                 }
             } catch (error) {
                 console.error('Auth check failed:', error);
-                // Clear invalid tokens
                 localStorage.removeItem('access_token');
                 localStorage.removeItem('refresh_token');
-                setUser(null);
-                setProfile(null);
+                if (!cancelled) {
+                    setUser(null);
+                    setProfile(null);
+                }
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
         checkAuth();
+        return () => { cancelled = true; };
     }, []);
 
     const login = async (username, password) => {

@@ -1,6 +1,25 @@
-from django.db import models
+from django.db import models, IntegrityError
 from django.contrib.auth.models import User
 from django.utils.text import slugify
+from django.core import signing
+
+
+FIGMA_TOKEN_SALT = 'brethren_figma_token'
+
+
+def encrypt_token(token):
+    if token:
+        return signing.Signer(salt=FIGMA_TOKEN_SALT).sign(token)
+    return token
+
+
+def decrypt_token(signed_token):
+    if signed_token:
+        try:
+            return signing.Signer(salt=FIGMA_TOKEN_SALT).unsign(signed_token)
+        except signing.BadSignature:
+            return signed_token
+    return signed_token
 
 
 class Profile(models.Model):
@@ -56,7 +75,18 @@ class Profile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
-        self.slug = slugify(self.user.username)
+        new_slug = slugify(self.user.username)
+        if not new_slug:
+            new_slug = f"user-{self.user.id}"
+        if new_slug != self.slug or not self.pk:
+            self.slug = new_slug
+            if not self.pk:
+                # Check for collision on create and append suffix if needed
+                original_slug = self.slug
+                suffix = 1
+                while Profile.objects.filter(slug=self.slug).exists():
+                    self.slug = f"{original_slug}-{suffix}"
+                    suffix += 1
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -161,6 +191,23 @@ class FigmaToken(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def get_access_token(self):
+        return decrypt_token(self.access_token)
+
+    def get_refresh_token(self):
+        return decrypt_token(self.refresh_token)
+
+    def save(self, *args, **kwargs):
+        if self.access_token and not self._is_encrypted(self.access_token):
+            self.access_token = encrypt_token(self.access_token)
+        if self.refresh_token and not self._is_encrypted(self.refresh_token):
+            self.refresh_token = encrypt_token(self.refresh_token)
+        super().save(*args, **kwargs)
+
+    @staticmethod
+    def _is_encrypted(value):
+        return value and ':' in value and len(value.split(':')[-1]) == 43
+
     def __str__(self):
         return f"{self.user.username}'s Figma Token"
 
@@ -232,4 +279,6 @@ class FigmaFile(models.Model):
 
     class Meta:
         ordering = ['-last_modified', '-created_at']
-        unique_together = ['owner', 'file_key']
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'file_key'], name='unique_owner_file_key')
+        ]

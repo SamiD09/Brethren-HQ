@@ -58,11 +58,14 @@ export default function AvatarUpload({ currentUrl, onUpload, onError }) {
         </div>
       )}
       <div
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); } }}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
-        className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
+        className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/50 ${
           dragOver ? 'border-brand-500/50 bg-brand-500/5' : 'border-white/10 hover:border-brand-500/30'
         }`}
       >

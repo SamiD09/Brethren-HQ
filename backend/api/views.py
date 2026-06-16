@@ -3,7 +3,7 @@ import socket
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlencode, urlparse
-from django.db import models
+from django.db import models, Prefetch
 from django.conf import settings
 from django.contrib.auth import login as django_login
 from rest_framework import viewsets, filters, status, generics
@@ -26,7 +26,7 @@ from .serializers import (
     ThumbnailUploadSerializer,
 )
 from .permissions import IsOwnerOrReadOnly, IsProfileOwnerOrReadOnly
-from .throttles import GitHubReposThrottle, OGImageThrottle, FileUploadThrottle
+from .throttles import GitHubReposThrottle, OGImageThrottle, FileUploadThrottle, ProxyThrottle
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ class ProfileViewSet(viewsets.ModelViewSet):
     Lookup by username (slug).
     List/retrieve is public; write operations require auth.
     """
-    queryset = Profile.objects.all().select_related('user')
+    queryset = Profile.objects.all().select_related('user').prefetch_related('user__socialaccount_set')
     permission_classes = [IsProfileOwnerOrReadOnly]
     lookup_field = 'slug'
     lookup_url_kwarg = 'slug'
@@ -100,16 +100,13 @@ class ProfileViewSet(viewsets.ModelViewSet):
             return ProfilePublicSerializer
         slug = self.kwargs.get(self.lookup_url_kwarg)
         if slug:
-            try:
-                profile = self.get_object()
-                if profile.user != self.request.user:
-                    return ProfilePublicSerializer
-            except Exception:
-                pass
+            profile = Profile.objects.only('user').filter(slug__iexact=slug).first()
+            if profile and profile.user != self.request.user:
+                return ProfilePublicSerializer
         return ProfileSerializer
 
     def get_queryset(self):
-        return Profile.objects.all().select_related('user')
+        return Profile.objects.all().select_related('user').prefetch_related('user__socialaccount_set')
 
     def perform_update(self, serializer):
         if serializer.instance.user != self.request.user:
@@ -172,11 +169,11 @@ class ProjectViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if user.is_authenticated:
             if user.is_staff:
-                return Project.objects.all().select_related('owner').order_by('-created_at')
+                return Project.objects.all().select_related('owner')
             return Project.objects.filter(
                 models.Q(owner=user) | models.Q(is_public=True)
-            ).select_related('owner').order_by('-created_at')
-        return Project.objects.filter(is_public=True).select_related('owner').order_by('-created_at')
+            ).select_related('owner')
+        return Project.objects.filter(is_public=True).select_related('owner')
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -523,7 +520,8 @@ def fetch_og_image(request):
         return Response({'og_image': '', 'title': ''})
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
+@throttle_classes([ProxyThrottle])
 def iframe_proxy(request):
     """Proxy a URL through the backend to bypass X-Frame-Options"""
     url = request.query_params.get('url')
@@ -566,7 +564,8 @@ def iframe_proxy(request):
         return Response({'detail': 'Too many redirects. The site might have a redirect loop.', 'error_type': 'redirect_error'}, status=502)
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
+@throttle_classes([ProxyThrottle])
 def check_url(request):
     """Check if a URL is reachable and return its status code"""
     url = request.query_params.get('url')
@@ -608,7 +607,8 @@ def check_url(request):
         return Response({'reachable': False, 'error_type': 'redirect_error', 'detail': 'Too many redirects'})
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
+@throttle_classes([ProxyThrottle])
 def screenshot_preview(request):
     """Return a screenshot URL for a given website URL via Microlink API"""
     url = request.query_params.get('url')
@@ -645,8 +645,9 @@ class OAuthTokenView(generics.GenericAPIView):
     """Exchange Django session (from allauth OAuth) for JWT tokens"""
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
+    throttle_classes = [FileUploadThrottle]
 
-    def get(self, request):
+    def post(self, request):
         user = request.user
         refresh = RefreshToken.for_user(user)
         return Response({

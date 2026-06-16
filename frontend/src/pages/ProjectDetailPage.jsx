@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, Loader2 } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 
@@ -66,12 +66,18 @@ export default function ProjectDetailPage() {
       setScreenshotUrl('');
       return;
     }
-    fetch(`${API_BASE}/api/preview/screenshot/?url=${encodeURIComponent(project.demo_url)}`)
+    const controller = new AbortController();
+    fetch(`${API_BASE}/api/preview/screenshot/?url=${encodeURIComponent(project.demo_url)}`, { signal: controller.signal })
       .then(r => r.json())
       .then(data => {
         if (data.screenshot_url) setScreenshotUrl(data.screenshot_url);
       })
-      .catch(() => {});
+      .catch(err => {
+        if (err.name !== 'AbortError') {
+          console.warn('Screenshot fetch failed:', err);
+        }
+      });
+    return () => controller.abort();
   }, [project]);
 
   if (loading) {

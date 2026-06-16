@@ -11,3 +11,7 @@ class OGImageThrottle(UserRateThrottle):
 
 class FileUploadThrottle(UserRateThrottle):
     scope = 'file_upload'
+
+
+class ProxyThrottle(UserRateThrottle):
+    scope = 'iframe_proxy'

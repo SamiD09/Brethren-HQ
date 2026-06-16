@@ -17,8 +17,9 @@ export default function CardPreview({ project }) {
       setScreenshotUrl('');
       return;
     }
+    const controller = new AbortController();
     setLoadingScreenshot(true);
-    fetch(`${API_BASE}/api/preview/screenshot/?url=${encodeURIComponent(project.demo_url)}`)
+    fetch(`${API_BASE}/api/preview/screenshot/?url=${encodeURIComponent(project.demo_url)}`, { signal: controller.signal })
       .then(r => r.json())
       .then(data => {
         if (data.screenshot_url) {
@@ -27,8 +28,13 @@ export default function CardPreview({ project }) {
           setScreenshotUrl('');
         }
       })
-      .catch(() => setScreenshotUrl(''))
+      .catch(err => {
+        if (err.name !== 'AbortError') {
+          setScreenshotUrl('');
+        }
+      })
       .finally(() => setLoadingScreenshot(false));
+    return () => controller.abort();
   }, [project.demo_url, project.og_image_url]);
 
   if (!screenshotUrl && !hasDemoUrl) {

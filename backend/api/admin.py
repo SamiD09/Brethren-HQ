@@ -236,13 +236,27 @@ class FigmaTokenAdmin(admin.ModelAdmin):
     search_fields = ('user__username', 'user__email', 'figma_handle', 'figma_email')
     readonly_fields = ('created_at', 'updated_at')
 
+    def masked_access_token(self, obj):
+        token = obj.get_access_token()
+        if token and len(token) > 8:
+            return f"{token[:4]}...{token[-4:]}"
+        return '(empty)' if not token else token
+    masked_access_token.short_description = 'Access Token'
+
+    def masked_refresh_token(self, obj):
+        token = obj.get_refresh_token()
+        if token and len(token) > 8:
+            return f"{token[:4]}...{token[-4:]}"
+        return '(empty)' if not token else token
+    masked_refresh_token.short_description = 'Refresh Token'
+
     fieldsets = (
         ('User', {'fields': ('user',)}),
         ('Figma Account', {
             'fields': ('figma_user_id', 'figma_handle', 'figma_email', 'figma_avatar_url'),
         }),
         ('Token Details', {
-            'fields': ('access_token', 'refresh_token', 'token_type', 'expires_in'),
+            'fields': ('masked_access_token', 'masked_refresh_token', 'token_type', 'expires_in'),
         }),
         ('Metadata', {
             'fields': ('created_at', 'updated_at'),

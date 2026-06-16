@@ -3,6 +3,8 @@ import re
 import secrets
 import logging
 import requests
+import threading
+import concurrent.futures
 from urllib.parse import urlencode
 from datetime import datetime
 
@@ -79,7 +81,8 @@ def get_valid_token(user):
     except FigmaToken.DoesNotExist:
         return None
 
-    if token.expires_in and token.refresh_token:
+    refresh_token = token.get_refresh_token()
+    if token.expires_in and refresh_token:
         age = (timezone.now() - token.updated_at).total_seconds()
         if age >= token.expires_in - 300:  # refresh if <5min left
             try:
@@ -88,7 +91,7 @@ def get_valid_token(user):
                     data={
                         'client_id':     FIGMA_CLIENT_ID,
                         'client_secret': FIGMA_CLIENT_SECRET,
-                        'refresh_token': token.refresh_token,
+                        'refresh_token': refresh_token,
                         'grant_type':    'refresh_token',
                     },
                     headers={'Content-Type': 'application/x-www-form-urlencoded'},
@@ -97,7 +100,7 @@ def get_valid_token(user):
                 if res.status_code == 200:
                     data = res.json()
                     token.access_token = data.get('access_token', token.access_token)
-                    token.refresh_token = data.get('refresh_token', token.refresh_token)
+                    token.refresh_token = data.get('refresh_token', refresh_token)
                     token.expires_in = data.get('expires_in', token.expires_in)
                     token.save()
                     logger.info(f"Refreshed Figma token for {user.username}")
@@ -106,7 +109,7 @@ def get_valid_token(user):
             except Exception as exc:
                 logger.error(f"Figma token refresh exception: {exc}")
 
-    return token.access_token
+    return token.get_access_token()
 
 
 # ─── Step 1: Generate OAuth URL ───────────────────────────────────────────────
@@ -236,19 +239,16 @@ class FigmaCallbackView(View):
                 f"{FRONTEND_PROFILE_URL}?figma_error=user_not_found"
             )
 
-        FigmaToken.objects.update_or_create(
-            user=user,
-            defaults={
-                'access_token':     access_token,
-                'refresh_token':    refresh_token,
-                'token_type':       token_type,
-                'expires_in':       expires_in,
-                'figma_user_id':    figma_user_id,
-                'figma_email':      figma_email,
-                'figma_handle':     figma_handle,
-                'figma_avatar_url': figma_avatar,
-            }
-        )
+        figma_token, _ = FigmaToken.objects.get_or_create(user=user)
+        figma_token.access_token = access_token
+        figma_token.refresh_token = refresh_token
+        figma_token.token_type = token_type
+        figma_token.expires_in = expires_in
+        figma_token.figma_user_id = figma_user_id
+        figma_token.figma_email = figma_email
+        figma_token.figma_handle = figma_handle
+        figma_token.figma_avatar_url = figma_avatar
+        figma_token.save()
 
         redirect_url = f"{FRONTEND_PROFILE_URL}/profile/{user.username}?figma_connected=true"
         logger.info(f"Figma callback success, redirecting to: {redirect_url}")
@@ -307,6 +307,7 @@ class FigmaFilesView(generics.GenericAPIView):
         headers = figma_headers(access_token)
         me_data = {}
         files = []
+        files_lock = threading.Lock()
 
         # Get user info (includes teams if available)
         try:
@@ -318,47 +319,71 @@ class FigmaFilesView(generics.GenericAPIView):
             if me_res.status_code == 200:
                 me_data = me_res.json()
                 teams_list = me_data.get('teams', [])
-                if isinstance(teams_list, list):
-                    for team in teams_list:
-                        team_id   = team.get('id', '')
-                        team_name = team.get('name', '')
-                        if not team_id:
-                            continue
-                        try:
-                            projects_res = requests.get(
-                                f"{FIGMA_API_BASE}/teams/{team_id}/projects",
-                                headers=headers,
-                                timeout=15,
-                            )
-                            if projects_res.status_code == 200:
-                                for proj in projects_res.json().get('projects', []):
-                                    proj_id   = proj.get('id', '')
-                                    proj_name = proj.get('name', '')
-                                    if not proj_id:
-                                        continue
-                                    try:
-                                        pfiles_res = requests.get(
-                                            f"{FIGMA_API_BASE}/projects/{proj_id}/files",
-                                            headers=headers,
-                                            timeout=15,
-                                        )
-                                        if pfiles_res.status_code == 200:
-                                            for f in pfiles_res.json().get('files', []):
-                                                files.append({
-                                                    'file_key':      f.get('key', ''),
-                                                    'file_name':     f.get('name', 'Untitled'),
-                                                    'thumbnail_url': f.get('thumbnail_url', ''),
-                                                    'figma_url':     f"https://www.figma.com/file/{f.get('key', '')}",
-                                                    'last_modified': f.get('last_modified', ''),
-                                                    'team_name':     team_name,
-                                                    'project_name':  proj_name,
-                                                })
-                                    except Exception as exc:
-                                        logger.warning(f"Failed to fetch project files: {exc}")
-                        except Exception as exc:
-                            logger.warning(f"Failed to process team projects: {exc}")
         except Exception as exc:
-            logger.warning(f"Failed to process Figma teams: {exc}")
+            logger.warning(f"Failed to fetch Figma user info: {exc}")
+            teams_list = []
+
+        if not isinstance(teams_list, list):
+            teams_list = []
+
+        def fetch_team_projects(team):
+            team_id = team.get('id', '')
+            team_name = team.get('name', '')
+            if not team_id:
+                return
+            try:
+                projects_res = requests.get(
+                    f"{FIGMA_API_BASE}/teams/{team_id}/projects",
+                    headers=headers,
+                    timeout=15,
+                )
+                if projects_res.status_code != 200:
+                    return
+                projects = projects_res.json().get('projects', [])
+                with concurrent.futures.ThreadPoolExecutor(max_workers=5) as proj_executor:
+                    proj_futures = []
+                    for proj in projects:
+                        proj_id = proj.get('id', '')
+                        proj_name = proj.get('name', '')
+                        if not proj_id:
+                            continue
+                        proj_futures.append(
+                            proj_executor.submit(fetch_project_files, proj_id, proj_name, team_name, headers)
+                        )
+                    for future in concurrent.futures.as_completed(proj_futures):
+                        result = future.result()
+                        if result:
+                            with files_lock:
+                                files.extend(result)
+            except Exception as exc:
+                logger.warning(f"Failed to process team {team_id}: {exc}")
+
+        def fetch_project_files(proj_id, proj_name, team_name, headers):
+            result = []
+            try:
+                pfiles_res = requests.get(
+                    f"{FIGMA_API_BASE}/projects/{proj_id}/files",
+                    headers=headers,
+                    timeout=15,
+                )
+                if pfiles_res.status_code == 200:
+                    for f in pfiles_res.json().get('files', []):
+                        result.append({
+                            'file_key':      f.get('key', ''),
+                            'file_name':     f.get('name', 'Untitled'),
+                            'thumbnail_url': f.get('thumbnail_url', ''),
+                            'figma_url':     f"https://www.figma.com/file/{f.get('key', '')}",
+                            'last_modified': f.get('last_modified', ''),
+                            'team_name':     team_name,
+                            'project_name':  proj_name,
+                        })
+            except Exception as exc:
+                logger.warning(f"Failed to fetch project {proj_id} files: {exc}")
+            return result
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as team_executor:
+            team_futures = [team_executor.submit(fetch_team_projects, team) for team in teams_list]
+            concurrent.futures.wait(team_futures)
 
         seen = set()
         unique_files = []
@@ -367,7 +392,7 @@ class FigmaFilesView(generics.GenericAPIView):
                 seen.add(f['file_key'])
                 unique_files.append(f)
 
-        has_teams = bool(me_data.get('teams'))
+        has_teams = bool(teams_list)
 
         return Response({
             'files': unique_files,
@@ -493,9 +518,9 @@ class FigmaImportView(generics.GenericAPIView):
 
     def post(self, request):
         files = request.data.get('files', [])
-        if not files:
+        if not files or not isinstance(files, list):
             return Response(
-                {'detail': 'No files provided'},
+                {'detail': 'files must be a non-empty list'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -510,6 +535,9 @@ class FigmaImportView(generics.GenericAPIView):
         headers = figma_headers(access_token)
 
         for file_data in files:
+            if not isinstance(file_data, dict):
+                logger.warning(f"Skipping non-dict entry in files list: {type(file_data).__name__}")
+                continue
             file_key  = file_data.get('file_key', '')
             file_name = file_data.get('file_name', 'Untitled')
 

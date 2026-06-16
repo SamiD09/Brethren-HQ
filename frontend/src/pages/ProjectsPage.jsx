@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, GitBranch, Code2, ArrowRight, Loader2, Search, X } from 'lucide-react';
 import api from '../services/api';
@@ -34,17 +34,19 @@ export default function ProjectsPage() {
   const [hasNext, setHasNext] = useState(false);
 
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState('-created_at');
+  const searchTimerRef = useRef(null);
 
   const buildQuery = useCallback((pageNum) => {
     const params = new URLSearchParams();
     params.set('page', pageNum);
-    if (search.trim()) params.set('search', search.trim());
+    if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
     if (category) params.set('project_type', category);
     params.set('ordering', sort);
     return params.toString();
-  }, [search, category, sort]);
+  }, [debouncedSearch, category, sort]);
 
   const fetchPage = useCallback(async (pageNum, replace = false) => {
     if (replace) {
@@ -75,18 +77,30 @@ export default function ProjectsPage() {
     fetchPage(1, true);
   }, [fetchPage]);
 
+  useEffect(() => {
+    return () => clearTimeout(searchTimerRef.current);
+  }, []);
+
   const handleSearchChange = (e) => {
-    setSearch(e.target.value);
+    const value = e.target.value;
+    setSearch(value);
+    clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      setDebouncedSearch(value);
+    }, 400);
   };
 
   const handleSearchKeyDown = (e) => {
     if (e.key === 'Enter') {
+      clearTimeout(searchTimerRef.current);
+      setDebouncedSearch(search);
       fetchPage(1, true);
     }
   };
 
   const clearSearch = () => {
     setSearch('');
+    setDebouncedSearch('');
     fetchPage(1, true);
   };
 

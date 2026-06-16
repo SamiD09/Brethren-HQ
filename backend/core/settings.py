@@ -19,20 +19,18 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('true', '1',
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
-    from django.core.management.utils import get_random_secret_key
-    SECRET_KEY = get_random_secret_key()
-    import warnings
-    warnings.warn(
-        'DJANGO_SECRET_KEY not set. A random key was generated, but it will change '
-        'on every restart. Set DJANGO_SECRET_KEY in your hosting provider\'s '
-        'environment variables for production.',
-        RuntimeWarning,
+    raise ImproperlyConfigured(
+        'DJANGO_SECRET_KEY environment variable is required. '
+        'Set it in backend/.env for local development '
+        'or in your hosting provider for production.'
     )
 
-ALLOWED_HOSTS = os.environ.get(
-    'DJANGO_ALLOWED_HOSTS',
-    'localhost,127.0.0.1'
-).split(',')
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get(
+        'DJANGO_ALLOWED_HOSTS',
+        'localhost,127.0.0.1'
+    ).split(',')
+]
 
 # === APPLICATION ===
 INSTALLED_APPS = [
@@ -146,7 +144,11 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 frontend_dist = BASE_DIR.parent / 'frontend' / 'dist'
 STATICFILES_DIRS = [frontend_dist] if frontend_dist.exists() else []
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -172,10 +174,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ==========================================
 
 # --- CORS ---
-CORS_ALLOWED_ORIGINS = os.environ.get(
-    'CORS_ALLOWED_ORIGINS',
-    'http://localhost:5173,http://localhost:5174'
-).split(',')
+CORS_ALLOWED_ORIGINS = [
+    o.strip() for o in os.environ.get(
+        'CORS_ALLOWED_ORIGINS',
+        'http://localhost:5173,http://localhost:5174'
+    ).split(',')
+]
 CORS_ALLOW_CREDENTIALS = True
 
 # --- HTTPS / SECURITY ---
@@ -188,11 +192,28 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
 SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+if not DEBUG:
+    for _setting, _name in [
+        (SECURE_SSL_REDIRECT, 'SECURE_SSL_REDIRECT'),
+        (SESSION_COOKIE_SECURE, 'SESSION_COOKIE_SECURE'),
+        (CSRF_COOKIE_SECURE, 'CSRF_COOKIE_SECURE'),
+        (SECURE_HSTS_SECONDS, 'SECURE_HSTS_SECONDS'),
+    ]:
+        if not _setting:
+            import warnings
+            warnings.warn(
+                f'Production security: {_name} is not enabled. '
+                f'Set DJANGO_{_name}=True (or >0 for HSTS) in environment.',
+                RuntimeWarning,
+            )
+
 # --- CSRF ---
-CSRF_TRUSTED_ORIGINS = os.environ.get(
-    'CSRF_TRUSTED_ORIGINS',
-    'http://localhost:5173,http://localhost:5174'
-).split(',')
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get(
+        'CSRF_TRUSTED_ORIGINS',
+        'http://localhost:5173,http://localhost:5174'
+    ).split(',')
+]
 
 # --- REST FRAMEWORK ---
 REST_FRAMEWORK = {
@@ -220,6 +241,7 @@ REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
     'github_repos': '10/minute',
     'og_image': '30/minute',
     'file_upload': '20/minute',
+    'iframe_proxy': '30/minute',
 }
 
 if DEBUG:
@@ -242,10 +264,6 @@ SIMPLE_JWT = {
     'ISSUER': None,
     'JTI_CLAIM': 'jti',
     'TOKEN_TYPE_CLAIM': 'token_type',
-    'JTI_IN_BLACKLIST_CLAIM': 'jti',
-    'SLIDING_TOKEN_REFRESH_EXP_CLAIM': 'refresh_exp',
-    'SLIDING_TOKEN_LIFETIME': timedelta(days=1),
-    'SLIDING_TOKEN_REFRESH_LIFETIME': timedelta(days=7),
 }
 
 # --- DJ-REST-AUTH ---

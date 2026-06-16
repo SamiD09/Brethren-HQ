@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { User as UserIcon, ArrowRight, Loader2 } from 'lucide-react';
+import { Search, X, User as UserIcon, ArrowRight, Loader2 } from 'lucide-react';
 import api from '../services/api';
 
 function ProfileSkeleton() {
@@ -30,12 +30,14 @@ export default function BrothersPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
+  const searchTimerRef = useRef(null);
 
   useEffect(() => {
     fetchPage(1, true);
-  }, []);
+  }, [debouncedSearch]);
 
   const fetchPage = async (pageNum, replace = false) => {
     if (replace) {
@@ -44,7 +46,9 @@ export default function BrothersPage() {
       setLoadingMore(true);
     }
     try {
-      const res = await api.get(`/profiles/?page=${pageNum}`);
+      const params = new URLSearchParams({ page: pageNum });
+      if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
+      const res = await api.get(`/profiles/?${params.toString()}`);
       const data = res.data.results || [];
       if (replace) {
         setProfiles(data);
@@ -62,13 +66,24 @@ export default function BrothersPage() {
     }
   };
 
-  const filteredProfiles = (Array.isArray(profiles) ? profiles : []).filter(profile =>
-    profile.user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    profile.user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    profile.user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (profile.display_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (profile.bio || '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchTerm(value);
+    clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      setDebouncedSearch(value);
+    }, 350);
+  };
+
+  const clearSearch = () => {
+    setSearchTerm('');
+    setDebouncedSearch('');
+    fetchPage(1, true);
+  };
+
+  useEffect(() => {
+    return () => clearTimeout(searchTimerRef.current);
+  }, []);
 
   if (loading) {
     return (
@@ -106,13 +121,21 @@ export default function BrothersPage() {
 
       {/* Search Bar */}
       <div className="mb-12">
-        <input
-          type="text"
-          placeholder="Search by name, username, or role..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full bg-surface-800/50 border border-white/5 rounded-2xl px-6 py-4 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500/50 transition-colors"
-        />
+        <div className="relative">
+          <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+          <input
+            type="text"
+            placeholder="Search by name, username, or role..."
+            value={searchTerm}
+            onChange={handleSearchChange}
+            className="w-full bg-surface-800/50 border border-white/5 rounded-2xl pl-14 pr-12 py-4 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500/50 transition-colors"
+          />
+          {searchTerm && (
+            <button onClick={clearSearch} className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -121,7 +144,7 @@ export default function BrothersPage() {
         </div>
       )}
 
-      {filteredProfiles.length === 0 ? (
+      {profiles.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-slate-500 text-lg">
             {searchTerm ? 'No brothers match your search.' : 'No brothers found yet.'}
@@ -130,7 +153,7 @@ export default function BrothersPage() {
       ) : (
         <>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProfiles.map((profile) => (
+            {profiles.map((profile) => (
               <Link
                 key={profile.id}
                 to={`/profile/${profile.slug}`}
@@ -202,7 +225,7 @@ export default function BrothersPage() {
       <div className="mt-16 pt-12 border-t border-white/5">
         <div className="text-center">
           <p className="text-slate-400">
-            Showing <span className="text-white font-semibold">{filteredProfiles.length}</span> brother{filteredProfiles.length !== 1 ? 's' : ''}
+            Showing <span className="text-white font-semibold">{profiles.length}</span> brother{profiles.length !== 1 ? 's' : ''}
           </p>
         </div>
       </div>
