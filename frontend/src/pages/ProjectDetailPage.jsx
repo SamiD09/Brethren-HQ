@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, AlertTriangle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, AlertTriangle, Loader2, Play } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 
@@ -17,74 +17,39 @@ const SOURCE_LABELS = {
 };
 
 function DemoIframe({ url, ogImage }) {
-  const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
-  const proxyUrl = `${API_BASE}/api/preview/iframe/?url=${encodeURIComponent(url)}`;
-  const [status, setStatus] = useState('checking');
+  const [showIframe, setShowIframe] = useState(false);
+  const [iframeFailed, setIframeFailed] = useState(false);
 
-  useEffect(() => {
-    setStatus('checking');
-    fetch(`${API_BASE}/api/preview/check/?url=${encodeURIComponent(url)}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.reachable) {
-          setStatus('ready');
-        } else {
-          setStatus(data.error_type || 'error');
-          setErrorDetail(data.detail || 'Could not connect to the site.');
-        }
-      })
-      .catch(() => {
-        setStatus('error');
-        setErrorDetail('Could not verify connectivity.');
-      });
-  }, [url]);
-
-  const [errorDetail, setErrorDetail] = useState('');
-
-  if (status === 'checking') {
+  if (showIframe && !iframeFailed) {
     return (
-      <div className="aspect-video bg-surface-900 flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-slate-500" />
-      </div>
-    );
-  }
-
-  if (status !== 'ready') {
-    return (
-      <div className="aspect-video bg-surface-900 flex flex-col items-center justify-center gap-3 p-6">
-        {ogImage ? (
-          <div className="relative w-full h-full">
-            <img src={ogImage} alt="Preview" className="w-full h-full object-cover rounded-lg opacity-50" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-sm text-slate-400 text-center mb-1">{errorDetail}</p>
-              <a href={url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 underline text-sm">
-                Open in new tab
-              </a>
-            </div>
-          </div>
-        ) : (
-          <>
-            <Globe className="w-10 h-10 text-slate-500" />
-            <p className="text-sm text-slate-400 text-center max-w-sm">{errorDetail}</p>
-            <a href={url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 underline text-sm mt-1">
-              Open in new tab instead
-            </a>
-          </>
-        )}
+      <div className="aspect-video relative bg-surface-900">
+        <iframe
+          src={url}
+          title="Live Preview"
+          className="w-full h-full"
+          sandbox="allow-scripts allow-same-origin allow-forms"
+          loading="lazy"
+          onError={() => setIframeFailed(true)}
+        />
       </div>
     );
   }
 
   return (
-    <div className="aspect-video relative bg-surface-900">
-      <iframe
-        src={proxyUrl}
-        title="Live Preview"
-        className="w-full h-full"
-        sandbox="allow-scripts allow-same-origin allow-forms"
-        loading="lazy"
-      />
-    </div>
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="aspect-video bg-gradient-to-br from-surface-800 to-surface-900 flex flex-col items-center justify-center gap-3 group cursor-pointer hover:from-surface-700 hover:to-surface-800 transition-all"
+    >
+      <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-brand-500/10 text-brand-400 group-hover:bg-brand-500/20 group-hover:scale-110 transition-all">
+        <Play className="w-8 h-8 ml-0.5" />
+      </div>
+      <p className="text-xs text-slate-500 group-hover:text-slate-300 transition-colors">Launch Live Demo</p>
+      {iframeFailed && (
+        <p className="text-xs text-amber-400/70">Iframe blocked — opening in new tab</p>
+      )}
+    </a>
   );
 }
 
@@ -170,9 +135,11 @@ export default function ProjectDetailPage() {
       )}
 
       <div className="max-w-5xl mx-auto">
-        {/* Hero with OG Image */}
+        {/* Hero — Live Preview, OG Image, or Source Icon */}
         <div className="glass rounded-3xl overflow-hidden mb-8">
-          {project.og_image_url ? (
+          {project.demo_url ? (
+            <DemoIframe url={project.demo_url} ogImage={project.og_image_url} />
+          ) : project.og_image_url ? (
             <div className="aspect-video relative">
               <img src={project.og_image_url} alt={project.title} loading="lazy" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-surface-900 via-surface-900/30 to-transparent" />
@@ -239,47 +206,24 @@ export default function ProjectDetailPage() {
           </div>
         </div>
 
-        {/* Iframe previews */}
-        {(project.demo_url || project.source === 'figma') && (
-          <div className="space-y-6 mb-8">
-            {project.demo_url && (
-              <div className="glass rounded-2xl overflow-hidden">
-                <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
-                  <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white">Live Preview</h3>
-                  <a href={project.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
-                    Open in new tab <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-                <DemoIframe url={project.demo_url} ogImage={project.og_image_url} />
-                {project.og_image_url && (
-                  <div className="px-5 py-3 border-t border-white/5">
-                    <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                      <AlertTriangle className="w-3 h-3" />
-                      Preview may not render if the site blocks iframes. Open in a new tab if blank.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-            {project.source === 'figma' && project.repo_url && (
-              <div className="glass rounded-2xl overflow-hidden">
-                <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
-                  <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white">Figma Design</h3>
-                  <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
-                    Open in Figma <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-                <div className="aspect-video relative bg-surface-900">
-                  <iframe
-                    src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
-                    title="Figma Design"
-                    className="w-full h-full"
-                    allowFullScreen
-                    loading="lazy"
-                  />
-                </div>
-              </div>
-            )}
+        {/* Figma embed (separate from hero) */}
+        {project.source === 'figma' && project.repo_url && (
+          <div className="glass rounded-2xl overflow-hidden mb-8">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white">Figma Design</h3>
+              <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
+                Open in Figma <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <div className="aspect-video relative bg-surface-900">
+              <iframe
+                src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
+                title="Figma Design"
+                className="w-full h-full"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
           </div>
         )}
 
