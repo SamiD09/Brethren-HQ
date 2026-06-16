@@ -3,7 +3,8 @@ import socket
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlencode, urlparse
-from django.db import models, Prefetch
+from django.db import models
+from django.db.models import Prefetch
 from django.conf import settings
 from django.contrib.auth import login as django_login
 from rest_framework import viewsets, filters, status, generics
