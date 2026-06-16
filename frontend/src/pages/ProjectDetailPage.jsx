@@ -167,6 +167,51 @@ export default function ProjectDetailPage() {
           </div>
         </div>
 
+        {/* Iframe previews */}
+        {(project.demo_url || project.source === 'figma') && (
+          <div className="space-y-6 mb-8">
+            {project.demo_url && (
+              <div className="glass rounded-2xl overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
+                  <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white">Live Preview</h3>
+                  <a href={project.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
+                    Open in new tab <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="aspect-video relative bg-surface-900">
+                  <iframe
+                    src={project.demo_url}
+                    title="Live Preview"
+                    className="w-full h-full"
+                    sandbox="allow-scripts allow-same-origin allow-forms"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 pointer-events-none" />
+                </div>
+              </div>
+            )}
+            {project.source === 'figma' && project.repo_url && (
+              <div className="glass rounded-2xl overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
+                  <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white">Figma Design</h3>
+                  <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
+                    Open in Figma <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="aspect-video relative bg-surface-900">
+                  <iframe
+                    src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
+                    title="Figma Design"
+                    className="w-full h-full"
+                    allowFullScreen
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Content grid */}
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main content */}

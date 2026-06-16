@@ -10,6 +10,18 @@ from .models import Profile, Project
 logger = logging.getLogger(__name__)
 
 
+class ThumbnailUploadSerializer(serializers.Serializer):
+    file = serializers.ImageField(required=True)
+
+    def validate_file(self, file):
+        from django.conf import settings
+        if file.content_type not in settings.ALLOWED_IMAGE_TYPES:
+            raise serializers.ValidationError("Only JPEG, PNG, and WebP images allowed")
+        if file.size > settings.MAX_AVATAR_SIZE:
+            raise serializers.ValidationError("File size exceeds 5MB")
+        return file
+
+
 class AvatarUploadSerializer(serializers.Serializer):
     file = serializers.ImageField(required=True)
 

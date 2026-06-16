@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext } from 'react';
 import { useParams } from 'react-router-dom';
-import { User as UserIcon, Calendar, ExternalLink, ArrowLeft, Briefcase, GitBranch, MapPin, Mail } from 'lucide-react';
+import { User as UserIcon, Calendar, ExternalLink, ArrowLeft, Briefcase, GitBranch, MapPin, Mail, Share2 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import api from '../services/api';
 import TabNavigation from '../components/profile/TabNavigation';
@@ -109,6 +109,30 @@ export default function ProfilePage() {
       {/* Profile Header */}
       <div className="glass rounded-3xl p-5 md:p-10 relative overflow-hidden mb-8">
         <div className="absolute top-0 right-0 w-64 h-64 bg-brand-500/10 rounded-full blur-[80px]" />
+
+        {/* Share button */}
+        <button
+          onClick={() => {
+            const url = window.location.href;
+            if (navigator.share) {
+              navigator.share({ title: `${displayName} (@${profile.user.username})`, url }).catch(() => {});
+            } else {
+              navigator.clipboard.writeText(url).then(() => {
+                const btn = document.activeElement;
+                if (btn) {
+                  const orig = btn.textContent;
+                  btn.textContent = 'Copied!';
+                  setTimeout(() => { btn.textContent = orig; }, 2000);
+                }
+              }).catch(() => {});
+            }
+          }}
+          className="absolute top-5 right-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-800/60 border border-white/5 text-slate-400 hover:text-brand-400 hover:border-brand-500/30 hover:bg-brand-500/10 transition-all text-xs"
+          title="Share profile"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          Share
+        </button>
 
         <div className="flex flex-col md:flex-row items-center md:items-start gap-8 relative z-10">
           {/* Avatar */}

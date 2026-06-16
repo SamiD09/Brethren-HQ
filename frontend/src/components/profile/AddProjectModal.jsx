@@ -23,6 +23,19 @@ export default function AddProjectModal({ onClose, onCreated }) {
   const [error, setError] = useState('');
   const [showManualForm, setShowManualForm] = useState(false);
   const [customType, setCustomType] = useState('');
+  const [thumbnailFile, setThumbnailFile] = useState(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState('');
+  const [thumbnailUploading, setThumbnailUploading] = useState(false);
+
+  const handleThumbnailChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setThumbnailFile(file);
+    const reader = new FileReader();
+    reader.onload = (ev) => setThumbnailPreview(ev.target.result);
+    reader.readAsDataURL(file);
+  };
+
   const { form, setForm, handleChange, errors, validate } = useFormState({
     source: 'manual',
     project_type: 'other',
@@ -37,6 +50,8 @@ export default function AddProjectModal({ onClose, onCreated }) {
 
   const resetForm = (source) => {
     setCustomType('');
+    setThumbnailFile(null);
+    setThumbnailPreview('');
     setForm({
       source,
       project_type: source === 'github' ? 'github' : source === 'figma' ? 'figma' : 'other',
@@ -102,7 +117,17 @@ export default function AddProjectModal({ onClose, onCreated }) {
 
     try {
       let ogImageUrl = '';
-      if (form.demo_url) {
+      if (thumbnailFile) {
+        setThumbnailUploading(true);
+        const fd = new FormData();
+        fd.append('file', thumbnailFile);
+        const uploadRes = await api.post('/upload/thumbnail/', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        ogImageUrl = uploadRes.data.url;
+        setThumbnailUploading(false);
+      }
+      if (!ogImageUrl && form.demo_url) {
         try {
           const ogRes = await api.post('/preview/og-image/', { url: form.demo_url });
           ogImageUrl = ogRes.data.og_image || '';
@@ -302,6 +327,9 @@ export default function AddProjectModal({ onClose, onCreated }) {
               onCancel={onClose}
               customType={customType}
               onCustomTypeChange={setCustomType}
+              thumbnailPreview={thumbnailPreview}
+              onThumbnailChange={handleThumbnailChange}
+              thumbnailUploading={thumbnailUploading}
             />
           )}
 
@@ -407,6 +435,9 @@ export default function AddProjectModal({ onClose, onCreated }) {
               onCancel={onClose}
               customType={customType}
               onCustomTypeChange={setCustomType}
+              thumbnailPreview={thumbnailPreview}
+              onThumbnailChange={handleThumbnailChange}
+              thumbnailUploading={thumbnailUploading}
             />
           )}
 
@@ -421,6 +452,9 @@ export default function AddProjectModal({ onClose, onCreated }) {
               onCancel={onClose}
               customType={customType}
               onCustomTypeChange={setCustomType}
+              thumbnailPreview={thumbnailPreview}
+              onThumbnailChange={handleThumbnailChange}
+              thumbnailUploading={thumbnailUploading}
             />
           )}
     </Modal>
@@ -467,7 +501,7 @@ function ProjectTypeSelect({ value, onChange, options, label, customType, onCust
   );
 }
 
-function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange, children }) {
+function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange, children, thumbnailPreview, onThumbnailChange, thumbnailUploading }) {
   const isGitHubFig = form.source === 'github' || form.source === 'figma';
 
   return (
@@ -517,6 +551,25 @@ function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, cust
           placeholder="What does this project do?" />
       </div>
 
+      <div>
+        <label className="block text-sm font-medium text-slate-300 mb-1.5">Thumbnail Image <span className="text-slate-500 font-normal">(optional)</span></label>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-900 border border-white/5 hover:border-brand-500/30 cursor-pointer transition-all text-sm text-slate-400 hover:text-white">
+            <span>{thumbnailPreview ? 'Change' : 'Upload'}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onThumbnailChange} className="sr-only" />
+          </label>
+          {thumbnailPreview && (
+            <div className="flex items-center gap-2">
+              <div className="w-12 h-9 rounded-lg overflow-hidden bg-surface-800 shrink-0">
+                <img src={thumbnailPreview} alt="" className="w-full h-full object-cover" />
+              </div>
+              <span className="text-xs text-slate-500">1 file</span>
+            </div>
+          )}
+          {thumbnailUploading && <span className="text-xs text-brand-400">Uploading...</span>}
+        </div>
+      </div>
+
       <div className="flex gap-3 pt-2">
         <button type="submit" disabled={submitting}
           className="flex-1 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 text-white font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all text-sm disabled:opacity-50">
@@ -535,10 +588,11 @@ function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, cust
   );
 }
 
-function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
+function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange, thumbnailPreview, onThumbnailChange, thumbnailUploading }) {
   return (
     <BaseForm form={form} onChange={onChange} onSubmit={onSubmit} submitting={submitting}
-      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}>
+      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}
+      thumbnailPreview={thumbnailPreview} onThumbnailChange={onThumbnailChange} thumbnailUploading={thumbnailUploading}>
 
       {form.repo_name && (
         <div className="flex items-center gap-2.5 p-3 rounded-xl bg-green-500/10 border border-green-500/20 mb-1">
@@ -572,7 +626,7 @@ function GitHubForm({ form, onChange, onSubmit, submitting, onBack, onCancel, cu
   );
 }
 
-function FigmaForm({ form, setForm, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
+function FigmaForm({ form, setForm, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange, thumbnailPreview, onThumbnailChange, thumbnailUploading }) {
   const [figmaFiles, setFigmaFiles] = useState([]);
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -677,6 +731,25 @@ function FigmaForm({ form, setForm, onChange, onSubmit, submitting, onBack, onCa
         />
       </div>
 
+      <div>
+        <label className="block text-sm font-medium text-slate-300 mb-1.5">Thumbnail Image <span className="text-slate-500 font-normal">(optional)</span></label>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-900 border border-white/5 hover:border-purple-500/30 cursor-pointer transition-all text-sm text-slate-400 hover:text-white">
+            <span>{thumbnailPreview ? 'Change' : 'Upload'}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onThumbnailChange} className="sr-only" />
+          </label>
+          {thumbnailPreview && (
+            <div className="flex items-center gap-2">
+              <div className="w-12 h-9 rounded-lg overflow-hidden bg-surface-800 shrink-0">
+                <img src={thumbnailPreview} alt="" className="w-full h-full object-cover" />
+              </div>
+              <span className="text-xs text-slate-500">1 file</span>
+            </div>
+          )}
+          {thumbnailUploading && <span className="text-xs text-purple-400">Uploading...</span>}
+        </div>
+      </div>
+
       <div className="flex gap-3 pt-4">
         <button
           type="button"
@@ -705,10 +778,11 @@ function FigmaForm({ form, setForm, onChange, onSubmit, submitting, onBack, onCa
   );
 }
 
-function ManualForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange }) {
+function ManualForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange, thumbnailPreview, onThumbnailChange, thumbnailUploading }) {
   return (
     <BaseForm form={form} onChange={onChange} onSubmit={onSubmit} submitting={submitting}
-      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}>
+      onBack={onBack} onCancel={onCancel} customType={customType} onCustomTypeChange={onCustomTypeChange}
+      thumbnailPreview={thumbnailPreview} onThumbnailChange={onThumbnailChange} thumbnailUploading={thumbnailUploading}>
       <div className="flex items-center gap-3 mb-2">
         <div className="w-10 h-10 rounded-xl bg-surface-800 flex items-center justify-center text-slate-400">
           <FileText className="w-5 h-5" />

@@ -4,7 +4,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     ProfileViewSet, ProjectViewSet,
     GitHubStatusView, GitHubDisconnectView, GitHubReposView,
-    GitHubOAuthConnectView, AvatarUploadView,
+    GitHubOAuthConnectView, AvatarUploadView, ThumbnailUploadView,
     fetch_og_image, OAuthTokenView,
 )
 from . import figma_views
@@ -42,6 +42,7 @@ urlpatterns = [
 
     # File Upload
     path('upload/avatar/', AvatarUploadView.as_view(), name='upload-avatar'),
+    path('upload/thumbnail/', ThumbnailUploadView.as_view(), name='upload-thumbnail'),
 
     path('', include(router.urls)),
 ]

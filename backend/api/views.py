@@ -20,6 +20,7 @@ from .models import Profile, Project
 from .serializers import (
     ProfileSerializer, ProfilePublicSerializer, ProfileListSerializer,
     ProjectSerializer, ProjectListSerializer, AvatarUploadSerializer,
+    ThumbnailUploadSerializer,
 )
 from .permissions import IsOwnerOrReadOnly, IsProfileOwnerOrReadOnly
 from .throttles import GitHubReposThrottle, OGImageThrottle, FileUploadThrottle
@@ -217,6 +218,35 @@ class AvatarUploadView(generics.GenericAPIView):
             return Response({'url': url, 'message': 'Avatar uploaded successfully'}, status=status.HTTP_200_OK)
         except Exception as e:
             logger.error(f"Avatar upload failed for user {request.user.username}: {str(e)}", exc_info=True)
+            return Response({'detail': f'Upload failed: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ThumbnailUploadView(generics.GenericAPIView):
+    """Upload a project thumbnail image to Cloudinary"""
+    permission_classes = [IsAuthenticated]
+    serializer_class = ThumbnailUploadSerializer
+    throttle_classes = [FileUploadThrottle]
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            import cloudinary.uploader
+            file = serializer.validated_data['file']
+            result = cloudinary.uploader.upload(
+                file,
+                folder='brethren-hq/thumbnails',
+                resource_type='auto',
+                quality='auto',
+                fetch_format='auto',
+                tags=['thumbnail', request.user.username],
+            )
+            url = result['secure_url']
+            logger.info(f"Thumbnail uploaded for user {request.user.username}")
+            return Response({'url': url, 'message': 'Thumbnail uploaded successfully'}, status=status.HTTP_200_OK)
+        except Exception as e:
+            logger.error(f"Thumbnail upload failed for user {request.user.username}: {str(e)}", exc_info=True)
             return Response({'detail': f'Upload failed: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
 
