@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, GitBranch, Code2, Globe, ArrowRight, Loader2 } from 'lucide-react';
+import { ExternalLink, GitBranch, Code2, ArrowRight, Loader2 } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
+import CardPreview from '../components/shared/CardPreview';
 
 function ProjectSkeleton() {
   return (
@@ -94,19 +95,7 @@ export default function ProjectsPage() {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {projects.map((project) => (
                 <Link key={project.id} to={`/project/${project.id}`} className="glass rounded-2xl overflow-hidden card-hover group block">
-                  {/* Preview Image */}
-                  <div className="aspect-video bg-surface-800 flex items-center justify-center overflow-hidden">
-                    {project.og_image_url ? (
-                      <img
-                        src={project.og_image_url}
-                        alt={project.title || project.repo_name}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <Globe className="w-10 h-10 text-slate-600" />
-                    )}
-                  </div>
+                  <CardPreview project={project} />
 
                   <div className="p-6">
                     <div className="flex items-start justify-between gap-2 mb-1">

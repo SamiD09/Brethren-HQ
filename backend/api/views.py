@@ -15,6 +15,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django_filters.rest_framework import DjangoFilterBackend
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
+from django.http import HttpResponse
 from allauth.socialaccount.models import SocialAccount
 from .models import Profile, Project
 from .serializers import (
@@ -477,6 +478,40 @@ def fetch_og_image(request):
 
     except requests.exceptions.RequestException:
         return Response({'og_image': '', 'title': ''})
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def iframe_proxy(request):
+    """Proxy a URL through the backend to bypass X-Frame-Options"""
+    url = request.query_params.get('url')
+    if not url:
+        return Response({'detail': 'URL is required'}, status=400)
+
+    if not url.startswith('https://'):
+        return Response({'detail': 'Only HTTPS URLs are allowed'}, status=400)
+
+    try:
+        res = requests.get(url, timeout=15, stream=True, headers={
+            'User-Agent': 'Mozilla/5.0 (compatible; BrethrenHQ/1.0)',
+        })
+        if res.status_code >= 400:
+            return Response({'detail': f'Upstream error: {res.status_code}'}, status=502)
+
+        content = b''
+        for chunk in res.iter_content(chunk_size=65536):
+            content += chunk
+            if len(content) > 5 * 1024 * 1024:
+                return Response({'detail': 'Response too large'}, status=502)
+
+        response = HttpResponse(content=content, status=res.status_code)
+        safe_headers = ['content-type', 'content-length', 'cache-control', 'etag', 'last-modified']
+        for key, value in res.headers.items():
+            if key.lower() in safe_headers:
+                response[key] = value
+        return response
+
+    except requests.exceptions.RequestException:
+        return Response({'detail': 'Failed to fetch URL'}, status=502)
 
 class OAuthTokenView(generics.GenericAPIView):
     """Exchange Django session (from allauth OAuth) for JWT tokens"""

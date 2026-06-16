@@ -36,7 +36,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
 
     try {
       const payload = { ...form, project_type: form.project_type === 'other' && customType ? customType : form.project_type };
-      if (form.demo_url !== project.demo_url && form.demo_url) {
+      if (form.demo_url) {
         try {
           const ogRes = await api.post('/preview/og-image/', { url: form.demo_url });
           if (ogRes.data.og_image) {

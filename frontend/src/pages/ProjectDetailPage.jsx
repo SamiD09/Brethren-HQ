@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, AlertTriangle } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 
@@ -15,6 +15,46 @@ const SOURCE_LABELS = {
   figma: 'Figma Design',
   manual: 'Manual Entry',
 };
+
+function DemoIframe({ url, ogImage }) {
+  const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
+  const proxyUrl = `${API_BASE}/api/preview/iframe/?url=${encodeURIComponent(url)}`;
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div className="aspect-video bg-surface-900 flex flex-col items-center justify-center gap-3 p-6">
+        {ogImage ? (
+          <img src={ogImage} alt="Preview" className="w-full h-full object-cover rounded-lg" />
+        ) : (
+          <>
+            <Globe className="w-10 h-10 text-slate-600" />
+            <p className="text-sm text-slate-500 text-center">
+              Preview blocked by the site.
+              <br />
+              <a href={url} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 underline mt-1 inline-block">
+                Open in new tab
+              </a>
+            </p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="aspect-video relative bg-surface-900">
+      <iframe
+        src={proxyUrl}
+        title="Live Preview"
+        className="w-full h-full"
+        sandbox="allow-scripts allow-same-origin allow-forms"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
 
 function TechChip({ name }) {
   return (
@@ -178,16 +218,15 @@ export default function ProjectDetailPage() {
                     Open in new tab <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
-                <div className="aspect-video relative bg-surface-900">
-                  <iframe
-                    src={project.demo_url}
-                    title="Live Preview"
-                    className="w-full h-full"
-                    sandbox="allow-scripts allow-same-origin allow-forms"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 pointer-events-none" />
-                </div>
+                <DemoIframe url={project.demo_url} ogImage={project.og_image_url} />
+                {project.og_image_url && (
+                  <div className="px-5 py-3 border-t border-white/5">
+                    <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3 h-3" />
+                      Preview may not render if the site blocks iframes. Open in a new tab if blank.
+                    </p>
+                  </div>
+                )}
               </div>
             )}
             {project.source === 'figma' && project.repo_url && (

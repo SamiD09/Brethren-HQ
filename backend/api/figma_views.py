@@ -1,5 +1,6 @@
 import os
 import re
+import secrets
 import logging
 import requests
 from urllib.parse import urlencode
@@ -22,7 +23,7 @@ FIGMA_CLIENT_ID     = os.environ.get('FIGMA_CLIENT_ID', '')
 FIGMA_CLIENT_SECRET = os.environ.get('FIGMA_CLIENT_SECRET', '')
 FIGMA_REDIRECT_URI  = os.environ.get(
     'FIGMA_REDIRECT_URI',
-    'https://brethrenhq.xyz/figma/callback/'
+    'http://localhost:8000/api/figma/callback/'
 )
 
 FIGMA_AUTH_URL  = 'https://www.figma.com/oauth'
@@ -67,6 +68,45 @@ def count_pages(file_data):
     return len([c for c in children if c.get('type') == 'CANVAS'])
 
 
+# ─── Token refresh helper ────────────────────────────────────────────────────
+
+def get_valid_token(user):
+    """Get a fresh Figma access token, refreshing if necessary"""
+    try:
+        token = FigmaToken.objects.get(user=user)
+    except FigmaToken.DoesNotExist:
+        return None
+
+    if token.expires_in and token.refresh_token:
+        age = (timezone.now() - token.updated_at).total_seconds()
+        if age >= token.expires_in - 300:  # refresh if <5min left
+            try:
+                res = requests.post(
+                    FIGMA_TOKEN_URL,
+                    data={
+                        'client_id':     FIGMA_CLIENT_ID,
+                        'client_secret': FIGMA_CLIENT_SECRET,
+                        'refresh_token': token.refresh_token,
+                        'grant_type':    'refresh_token',
+                    },
+                    headers={'Content-Type': 'application/x-www-form-urlencoded'},
+                    timeout=15,
+                )
+                if res.status_code == 200:
+                    data = res.json()
+                    token.access_token = data.get('access_token', token.access_token)
+                    token.refresh_token = data.get('refresh_token', token.refresh_token)
+                    token.expires_in = data.get('expires_in', token.expires_in)
+                    token.save()
+                    logger.info(f"Refreshed Figma token for {user.username}")
+                else:
+                    logger.warning(f"Figma token refresh failed: {res.status_code}")
+            except Exception as exc:
+                logger.error(f"Figma token refresh exception: {exc}")
+
+    return token.access_token
+
+
 # ─── Step 1: Generate OAuth URL ───────────────────────────────────────────────
 
 class FigmaConnectView(generics.GenericAPIView):
@@ -79,11 +119,14 @@ class FigmaConnectView(generics.GenericAPIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+        oauth_state = secrets.token_hex(16)
+        request.session['figma_oauth_state'] = oauth_state
+
         params = urlencode({
             'client_id':     FIGMA_CLIENT_ID,
             'redirect_uri':  FIGMA_REDIRECT_URI,
             'scope':         'file_content:read file_metadata:read projects:read current_user:read',
-            'state':         str(request.user.id),
+            'state':         oauth_state,
             'response_type': 'code',
         })
         url = f"{FIGMA_AUTH_URL}?{params}"
@@ -111,6 +154,13 @@ class FigmaCallbackView(View):
         if not code or not state:
             return HttpResponseRedirect(
                 f"{FRONTEND_PROFILE_URL}?figma_error=missing_params"
+            )
+
+        expected_state = request.session.pop('figma_oauth_state', None)
+        if not expected_state or state != expected_state:
+            logger.warning(f"OAuth state mismatch: got {state}, expected {expected_state}")
+            return HttpResponseRedirect(
+                f"{FRONTEND_PROFILE_URL}?figma_error=invalid_state"
             )
 
         try:
@@ -241,15 +291,13 @@ class FigmaFilesView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        try:
-            token = FigmaToken.objects.get(user=request.user)
-        except FigmaToken.DoesNotExist:
+        access_token = get_valid_token(request.user)
+        if not access_token:
             return Response(
                 {'detail': 'Figma not connected'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        access_token = token.access_token
         headers = figma_headers(access_token)
         me_data = {}
         files = []
@@ -334,15 +382,14 @@ class FigmaFileDetailView(generics.GenericAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        try:
-            token = FigmaToken.objects.get(user=request.user)
-        except FigmaToken.DoesNotExist:
+        access_token = get_valid_token(request.user)
+        if not access_token:
             return Response(
                 {'detail': 'Figma not connected'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        headers = figma_headers(token.access_token)
+        headers = figma_headers(access_token)
 
         try:
             res = requests.get(
@@ -383,7 +430,7 @@ class FigmaFileValidateView(generics.GenericAPIView):
 
         # Extract file_key from URL if needed
         if url_or_key.startswith('http'):
-            m = re.search(r'/file/([a-zA-Z0-9]+)', url_or_key)
+            m = re.search(r'/file/([a-zA-Z0-9_-]+)', url_or_key)
             if not m:
                 return Response(
                     {'detail': 'Invalid Figma URL. Expected format: https://www.figma.com/file/KEY/name'},
@@ -393,15 +440,14 @@ class FigmaFileValidateView(generics.GenericAPIView):
         else:
             file_key = url_or_key
 
-        try:
-            token = FigmaToken.objects.get(user=request.user)
-        except FigmaToken.DoesNotExist:
+        access_token = get_valid_token(request.user)
+        if not access_token:
             return Response(
                 {'detail': 'Figma not connected'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        headers = figma_headers(token.access_token)
+        headers = figma_headers(access_token)
 
         try:
             res = requests.get(
@@ -447,16 +493,15 @@ class FigmaImportView(generics.GenericAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        try:
-            token = FigmaToken.objects.get(user=request.user)
-        except FigmaToken.DoesNotExist:
+        access_token = get_valid_token(request.user)
+        if not access_token:
             return Response(
                 {'detail': 'Figma not connected'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
         imported = []
-        headers = figma_headers(token.access_token)
+        headers = figma_headers(access_token)
 
         for file_data in files:
             file_key  = file_data.get('file_key', '')

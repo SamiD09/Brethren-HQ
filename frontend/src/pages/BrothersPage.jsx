@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { User as UserIcon, ArrowRight } from 'lucide-react';
+import { User as UserIcon, ArrowRight, Loader2 } from 'lucide-react';
 import api from '../services/api';
 
 function ProfileSkeleton() {
