@@ -53,31 +53,3 @@ try:
             logger.warning("Provider '%s' is NOT registered", _name)
 except Exception as exc:
     logger.error("Failed to check allauth providers: %s", exc)
-
-try:
-    from allauth.socialaccount.models import SocialApp
-    from django.contrib.sites.models import Site
-
-    _provider_env_map = {
-        'google': ('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'Google'),
-        'github': ('GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GitHub'),
-        'figma': ('FIGMA_CLIENT_ID', 'FIGMA_CLIENT_SECRET', 'Figma'),
-    }
-    _site = Site.objects.get_current()
-    for _provider, (_id_var, _secret_var, _name) in _provider_env_map.items():
-        _cid = os.environ.get(_id_var, '')
-        if not _cid:
-            continue
-        _app, _created = SocialApp.objects.update_or_create(
-            provider=_provider,
-            defaults={
-                'name': _name,
-                'client_id': _cid,
-                'secret': os.environ.get(_secret_var, ''),
-            },
-        )
-        _app.sites.add(_site)
-        if _created:
-            logger.info("Created SocialApp for %s", _provider)
-except Exception as exc:
-    logger.error("Failed to ensure SocialApp entries: %s", exc)
