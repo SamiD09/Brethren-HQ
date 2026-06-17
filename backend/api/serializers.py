@@ -255,7 +255,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             'demo_url', 'og_image_url', 'title', 'description', 'technologies',
             'is_public', 'created_at', 'updated_at',
         ]
-        read_only_fields = ['owner', 'created_at', 'updated_at', 'og_image_url']
+        read_only_fields = ['owner', 'created_at', 'updated_at']
 
     def validate_title(self, value):
         if not value or not value.strip():

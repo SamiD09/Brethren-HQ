@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, Monitor, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 import ShareButton from '../components/shared/ShareButton';
@@ -27,6 +27,30 @@ function TechChip({ name }) {
   );
 }
 
+function FallbackPreview({ icon: Icon, label, url }) {
+  const content = (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+      <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+        Icon === GitBranch ? 'bg-slate-800 text-slate-500' :
+        Icon === PenTool ? 'bg-purple-500/10 text-purple-400' :
+        'bg-brand-500/10 text-brand-400'
+      }`}>
+        <Icon className="w-8 h-8" />
+      </div>
+      <p className="text-xs text-slate-600">{label}</p>
+    </div>
+  );
+
+  if (url) {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="block w-full h-full relative group">
+        {content}
+      </a>
+    );
+  }
+  return content;
+}
+
 export default function ProjectDetailPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -35,9 +59,6 @@ export default function ProjectDetailPage() {
   const [error, setError] = useState('');
   const [screenshotUrl, setScreenshotUrl] = useState('');
   const [figmaEmbedFailed, setFigmaEmbedFailed] = useState(false);
-  const [showLivePreview, setShowLivePreview] = useState(false);
-  const [previewError, setPreviewError] = useState('');
-  const iframeRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -67,7 +88,7 @@ export default function ProjectDetailPage() {
       setScreenshotUrl(project.og_image_url);
       return;
     }
-    if (!project.demo_url) {
+    if (!project.demo_url || project.source === 'figma') {
       setScreenshotUrl('');
       return;
     }
@@ -112,6 +133,14 @@ export default function ProjectDetailPage() {
   const projectType = project.project_type;
   const isCustomType = projectType && !['web', 'mobile', 'api', 'cli', 'design', 'docs', 'other', 'github', 'figma'].includes(projectType);
 
+  const demoDomain = (() => {
+    try {
+      return new URL(project.demo_url).hostname.replace(/^www\./, '');
+    } catch {
+      return 'Live Demo';
+    }
+  })();
+
   return (
     <div className="py-16 md:py-24 max-w-6xl mx-auto px-6 sm:px-8 lg:px-16">
       <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-2 transition-colors">
@@ -128,42 +157,76 @@ export default function ProjectDetailPage() {
       )}
 
       <div className="max-w-5xl mx-auto">
-        {/* Hero — Screenshot, OG Image, or Source Icon */}
+        {/* ═══ Unified Hero Preview — same structure for ALL types ═══ */}
         <div className="glass rounded-3xl overflow-hidden mb-8">
-          {screenshotUrl ? (
-            <div className="aspect-video relative">
-              <img src={screenshotUrl} alt={project.title} loading="lazy" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-surface-900 via-surface-900/30 to-transparent" />
+          {/* Badge bar at top */}
+          <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-800 text-slate-400 border border-white/5">
+              <SourceIcon className="w-3.5 h-3.5" />
+              {SOURCE_LABELS[project.source] || 'Project'}
+            </span>
+            <div className="flex items-center gap-3">
+              {project.source === 'figma' && project.repo_url && (
+                <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-purple-400 hover:text-purple-300 transition-colors font-semibold">
+                  Open in Figma <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+              {project.source === 'github' && project.repo_url && (
+                <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors font-semibold">
+                  Open on GitHub <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
               {project.demo_url && (
-                <a
-                  href={project.demo_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/90 hover:bg-brand-500 text-white text-sm font-semibold transition-all shadow-lg"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Launch Live Demo
+                <a href={project.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors font-semibold">
+                  View Site <ExternalLink className="w-3 h-3" />
                 </a>
               )}
             </div>
-          ) : project.og_image_url ? (
-            <div className="aspect-video relative">
-              <img src={project.og_image_url} alt={project.title} loading="lazy" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-surface-900 via-surface-900/30 to-transparent" />
-            </div>
-          ) : (
-            <div className="aspect-video bg-gradient-to-br from-surface-800 to-surface-900 flex flex-col items-center justify-center gap-3">
-              <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
-                project.source === 'github' ? 'bg-slate-800 text-slate-500' :
-                project.source === 'figma' ? 'bg-purple-500/10 text-purple-400' :
-                'bg-brand-500/10 text-brand-400'
-              }`}>
-                <SourceIcon className="w-8 h-8" />
-              </div>
-              <p className="text-xs text-slate-600">{SOURCE_LABELS[project.source] || 'Project'}</p>
-            </div>
-          )}
+          </div>
 
+          {/* Preview area — based on source type */}
+          <div className="aspect-video relative bg-surface-900">
+            {/* FIGMA: embed or fallback */}
+            {project.source === 'figma' && project.repo_url && (
+              figmaEmbedFailed ? (
+                <FallbackPreview icon={PenTool} label="Figma Design" url={project.repo_url} />
+              ) : (
+                <iframe
+                  src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
+                  title="Figma Design"
+                  className="w-full h-full"
+                  allowFullScreen
+                  loading="lazy"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                  onError={() => setFigmaEmbedFailed(true)}
+                />
+              )
+            )}
+
+            {/* URL: screenshot or fallback */}
+            {project.source !== 'figma' && project.demo_url && (
+              screenshotUrl ? (
+                <>
+                  <img src={screenshotUrl} alt={project.title} loading="lazy" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-surface-900 via-surface-900/30 to-transparent" />
+                </>
+              ) : (
+                <FallbackPreview icon={Globe} label={demoDomain} url={project.demo_url} />
+              )
+            )}
+
+            {/* GITHUB without demo_url: repo icon */}
+            {project.source === 'github' && !project.demo_url && (
+              <FallbackPreview icon={GitBranch} label={project.repo_name || 'GitHub Repository'} url={project.repo_url} />
+            )}
+
+            {/* MANUAL without demo_url: generic icon */}
+            {project.source === 'manual' && !project.demo_url && (
+              <FallbackPreview icon={FileText} label="Project" />
+            )}
+          </div>
+
+          {/* Metadata below preview */}
           <div className="p-5 md:p-10">
             <div className="flex flex-wrap items-center gap-2 mb-4">
               {project.source && (
@@ -174,7 +237,7 @@ export default function ProjectDetailPage() {
               )}
               {projectType && (
                 <span className={`px-3 py-1 rounded-full text-xs font-semibold ${BADGE_MAP[projectType] || BADGE_MAP.other}`}>
-                  {BADGE_LABEL[projectType] || (isCustomType ? projectType : projectType)}
+                  {BADGE_LABEL[projectType] || projectType}
                 </span>
               )}
               {!project.is_public && (
@@ -215,94 +278,6 @@ export default function ProjectDetailPage() {
             </div>
           </div>
         </div>
-
-        {/* Figma embed */}
-        {project.source === 'figma' && project.repo_url && (
-          <div className="glass rounded-2xl overflow-hidden mb-8">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
-              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white">Figma Design</h3>
-              <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
-                Open in Figma <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-            <div className="aspect-video relative bg-surface-900">
-              {figmaEmbedFailed ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                  <PenTool className="w-12 h-12 text-slate-600" />
-                  <p className="text-slate-400 text-sm">Unable to embed this Figma file</p>
-                  <a
-                    href={project.repo_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-brand-400 hover:text-brand-300 text-sm font-medium transition-colors"
-                  >
-                    Open in Figma →
-                  </a>
-                </div>
-              ) : (
-                <iframe
-                  src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
-                  title="Figma Design"
-                  className="w-full h-full"
-                  allowFullScreen
-                  loading="lazy"
-                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-                  onError={() => setFigmaEmbedFailed(true)}
-                />
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Live Preview (iframe proxy) */}
-        {project.demo_url && (
-          <div className="glass rounded-2xl overflow-hidden mb-8">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
-              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white flex items-center gap-2">
-                <Monitor className="w-4 h-4" /> Live Preview
-              </h3>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => { setShowLivePreview(!showLivePreview); setPreviewError(''); }}
-                  className={`text-xs font-medium transition-colors ${showLivePreview ? 'text-brand-400' : 'text-slate-400 hover:text-white'}`}
-                >
-                  {showLivePreview ? 'Hide Preview' : 'Show Preview'}
-                </button>
-                <a href={project.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
-                  Open Full <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-            {showLivePreview && (
-              <div className="aspect-video relative bg-surface-900">
-                {previewError ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                    <AlertTriangle className="w-10 h-10 text-amber-500/60" />
-                    <p className="text-slate-400 text-sm max-w-xs text-center">{previewError}</p>
-                    <a
-                      href={project.demo_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-brand-400 hover:text-brand-300 text-sm font-medium transition-colors"
-                    >
-                      Open in new tab →
-                    </a>
-                  </div>
-                ) : (
-                  <iframe
-                    ref={iframeRef}
-                    src={`${API_BASE}/api/preview/iframe/?url=${encodeURIComponent(project.demo_url)}`}
-                    title="Live Preview"
-                    className="w-full h-full border-0"
-                    loading="lazy"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-                    onError={() => setPreviewError('Failed to load preview. The site may be down or blocking embeds.')}
-                  />
-                )}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Content grid */}
         <div className="grid lg:grid-cols-3 gap-8">

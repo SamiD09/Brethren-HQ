@@ -19,6 +19,7 @@ export default function FigmaForm({ onCreated, onCancel }) {
 
   const [projectType, setProjectType] = useState('');
   const [customType, setCustomType] = useState('');
+  const [projectTitle, setProjectTitle] = useState('');
 
   useEffect(() => {
     api.get('/figma/files/')
@@ -79,7 +80,7 @@ export default function FigmaForm({ onCreated, onCancel }) {
         await api.post('/projects/', {
           source: 'figma',
           project_type: finalType,
-          title: file.file_name,
+          title: projectTitle.trim() || file.file_name,
           repo_url: file.figma_url || `https://www.figma.com/file/${file.file_key}`,
           description: '',
           technologies: '',
@@ -123,6 +124,17 @@ export default function FigmaForm({ onCreated, onCancel }) {
           options={TYPE_OPTIONS}
           customType={customType}
           onCustomTypeChange={setCustomType}
+        />
+      </div>
+
+      <div className="mb-4">
+        <label className="block text-sm font-medium text-slate-300 mb-1.5">Project Name</label>
+        <input
+          type="text"
+          value={projectTitle}
+          onChange={(e) => setProjectTitle(e.target.value)}
+          placeholder="e.g., My Design System"
+          className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/50 transition-colors"
         />
       </div>
 
