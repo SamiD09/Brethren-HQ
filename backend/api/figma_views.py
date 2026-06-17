@@ -122,6 +122,46 @@ def get_valid_token(user):
     return token.get_access_token()
 
 
+def _force_refresh_token(user):
+    """Force-refresh the Figma token regardless of local expiry.
+    Returns new access token string or None."""
+    try:
+        token = FigmaToken.objects.get(user=user)
+    except FigmaToken.DoesNotExist:
+        return None
+    refresh_token = token.get_refresh_token()
+    if not refresh_token:
+        return None
+    try:
+        res = requests.post(
+            FIGMA_TOKEN_URL,
+            data={
+                'client_id':     FIGMA_CLIENT_ID,
+                'client_secret': FIGMA_CLIENT_SECRET,
+                'refresh_token': refresh_token,
+                'grant_type':    'refresh_token',
+            },
+            headers={'Content-Type': 'application/x-www-form-urlencoded'},
+            timeout=15,
+        )
+        if res.status_code == 200:
+            data = res.json()
+            if data.get('access_token'):
+                token.access_token = data['access_token']
+            if data.get('refresh_token'):
+                token.refresh_token = data['refresh_token']
+            if data.get('expires_in'):
+                token.expires_in = data['expires_in']
+            token.save()
+            logger.info(f"Force-refreshed Figma token for {user.username}")
+            return token.get_access_token()
+        else:
+            logger.warning(f"Force-refresh failed for {user.username}: {res.status_code}")
+    except Exception as exc:
+        logger.error(f"Force-refresh exception for {user.username}: {exc}")
+    return None
+
+
 # ─── Step 1: Generate OAuth URL ───────────────────────────────────────────────
 
 class FigmaConnectView(generics.GenericAPIView):
@@ -360,9 +400,24 @@ class FigmaFilesView(generics.GenericAPIView):
                 headers=headers,
                 timeout=10,
             )
+            # If 401, force-refresh and retry once
+            if me_res.status_code == 401:
+                fresh = _force_refresh_token(request.user)
+                if fresh:
+                    headers = figma_headers(fresh)
+                    me_res = requests.get(
+                        f"{FIGMA_API_BASE}/me",
+                        headers=headers,
+                        timeout=10,
+                    )
             if me_res.status_code == 200:
                 me_data = me_res.json()
                 teams_list = me_data.get('teams', [])
+            elif me_res.status_code == 401:
+                return Response(
+                    {'detail': 'Figma token expired. Please disconnect and reconnect Figma in Settings > Connected Apps.'},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
         except Exception as exc:
             logger.warning(f"Failed to fetch Figma user info: {exc}")
             teams_list = []
@@ -531,6 +586,16 @@ class FigmaFileValidateView(generics.GenericAPIView):
                 headers=headers,
                 timeout=15,
             )
+            # If 401, force-refresh token and retry once
+            if res.status_code == 401:
+                fresh = _force_refresh_token(request.user)
+                if fresh:
+                    headers = figma_headers(fresh)
+                    res = requests.get(
+                        f"{FIGMA_API_BASE}/files/{file_key}/meta",
+                        headers=headers,
+                        timeout=15,
+                    )
             if res.status_code == 200:
                 meta = res.json()
                 return Response({
@@ -544,6 +609,11 @@ class FigmaFileValidateView(generics.GenericAPIView):
                 return Response(
                     {'detail': 'File not found. Check the file key or URL.'},
                     status=status.HTTP_404_NOT_FOUND
+                )
+            elif res.status_code == 401:
+                return Response(
+                    {'detail': 'Figma token expired. Please disconnect and reconnect Figma in Settings > Connected Apps.'},
+                    status=status.HTTP_401_UNAUTHORIZED
                 )
             return Response(
                 {'detail': f'Figma API error: {res.status_code}'},
@@ -598,6 +668,17 @@ class FigmaImportView(generics.GenericAPIView):
                     params={'depth': 1},
                     timeout=15,
                 )
+                # If 401, force-refresh and retry once
+                if detail_res.status_code == 401:
+                    fresh = _force_refresh_token(request.user)
+                    if fresh:
+                        headers = figma_headers(fresh)
+                        detail_res = requests.get(
+                            f"{FIGMA_API_BASE}/files/{file_key}",
+                            headers=headers,
+                            params={'depth': 1},
+                            timeout=15,
+                        )
                 if detail_res.status_code == 200:
                     detail_data      = detail_res.json()
                     pages_count      = count_pages(detail_data)
