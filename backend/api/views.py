@@ -672,7 +672,7 @@ def check_url(request):
         return Response({'reachable': False, 'error_type': 'redirect_error', 'detail': 'Too many redirects'})
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 @throttle_classes([ProxyThrottle])
 def screenshot_preview(request):
     """Return a screenshot URL for a given website URL via Microlink API"""

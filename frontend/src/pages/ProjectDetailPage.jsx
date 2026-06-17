@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
+import ShareButton from '../components/shared/ShareButton';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
 
@@ -177,6 +178,12 @@ export default function ProjectDetailPage() {
                   Private
                 </span>
               )}
+              <ShareButton
+                url={window.location.href}
+                title={project.title || project.repo_name || 'Project'}
+                description={project.description || ''}
+                className="ml-auto"
+              />
             </div>
 
             <h1 className="font-[family-name:var(--font-display)] text-2xl md:text-4xl font-bold text-white mb-4">
