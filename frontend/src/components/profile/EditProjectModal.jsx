@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import api from '../../services/api';
-import { BADGE_MAP, BADGE_LABEL, TYPE_OPTIONS } from '../../utils/badges';
+import { BADGE_MAP, BADGE_LABEL, TYPE_OPTIONS, ALL_TYPE_VALUES } from '../../utils/badges';
 import { useFormState } from '../../hooks/useFormState';
 import { required, isValidUrl } from '../../utils/validators';
 import Modal from '../shared/Modal';
 import ConfirmationModal from '../shared/ConfirmationModal';
+import ProjectTypeSelect from './forms/ProjectTypeSelect';
 
 export default function EditProjectModal({ project, onClose, onUpdated }) {
-  const standardTypes = TYPE_OPTIONS.map(o => o.value);
-  const isCustomType = project.project_type && !standardTypes.includes(project.project_type);
+  const isCustomType = project.project_type && !ALL_TYPE_VALUES.includes(project.project_type);
   const { form, handleChange, errors, validate } = useFormState({
     title: project.title || '',
-    project_type: isCustomType ? 'other' : (project.project_type || 'other'),
+    project_type: isCustomType ? '' : (project.project_type || ''),
     repo_url: project.repo_url || '',
     demo_url: project.demo_url || '',
     description: project.description || '',
@@ -26,6 +26,11 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const finalProjectType = customType.trim() || form.project_type;
+    if (!finalProjectType) {
+      setError('Please select or type a project type');
+      return;
+    }
     if (!validate({
       title: required('Title is required'),
       demo_url: isValidUrl('Invalid demo URL'),
@@ -35,7 +40,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
     setError('');
 
     try {
-      const payload = { ...form, project_type: form.project_type === 'other' && customType ? customType : form.project_type };
+      const payload = { ...form, project_type: finalProjectType };
       if (form.demo_url) {
         try {
           const ogRes = await api.post('/preview/og-image/', { url: form.demo_url });
@@ -107,41 +112,13 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
           </div>
         )}
 
-        <div>
-          <label className="block text-sm font-medium text-slate-300 mb-1.5">Project Type</label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {TYPE_OPTIONS.map((opt) => (
-              <label
-                key={opt.value}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm cursor-pointer transition-all ${
-                  form.project_type === opt.value
-                    ? 'border-brand-500/40 bg-brand-500/10 text-brand-400'
-                    : 'border-white/5 bg-surface-900 text-slate-400 hover:border-white/10'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="project_type"
-                  value={opt.value}
-                  checked={form.project_type === opt.value}
-                  onChange={handleChange}
-                  className="sr-only"
-                />
-                {opt.label}
-              </label>
-            ))}
-          </div>
-          {form.project_type === 'other' && (
-            <input
-              type="text"
-              value={customType}
-              onChange={(e) => setCustomType(e.target.value)}
-              placeholder="e.g. Chrome Extension, Game, Plugin"
-              maxLength={20}
-              className="mt-2 w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm"
-            />
-          )}
-        </div>
+        <ProjectTypeSelect
+          value={form.project_type}
+          onChange={handleChange}
+          options={TYPE_OPTIONS}
+          customType={customType}
+          onCustomTypeChange={setCustomType}
+        />
 
         <div>
           <label className="block text-sm font-medium text-slate-300 mb-1.5">Project Title <span className="text-red-400">*</span></label>

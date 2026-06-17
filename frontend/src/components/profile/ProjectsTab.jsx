@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, X } from 'lucide-react';
 import api from '../../services/api';
+import { TYPE_OPTIONS } from '../../utils/badges';
 import ProjectCard from './ProjectCard';
 import AddProjectModal from './AddProjectModal';
 import EditProjectModal from './EditProjectModal';
@@ -24,6 +25,7 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
   const [filter, setFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sourceFilter, setSourceFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -50,6 +52,14 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
       return true;
     })
     .filter((p) => sourceFilter === 'all' || p.source === sourceFilter)
+    .filter((p) => {
+      if (typeFilter === 'all') return true;
+      if (typeFilter === 'custom') {
+        const standardTypes = TYPE_OPTIONS.map(o => o.value);
+        return p.project_type && !standardTypes.includes(p.project_type);
+      }
+      return p.project_type === typeFilter;
+    })
     .filter((p) => {
       if (!searchTerm) return true;
       const q = searchTerm.toLowerCase();
@@ -146,12 +156,23 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
             </button>
           ))}
         </div>
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="bg-surface-800/50 border border-white/5 rounded-xl px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-brand-500/50 transition-colors shrink-0"
+        >
+          <option value="all">All Types</option>
+          {TYPE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+          <option value="custom">Custom Type</option>
+        </select>
       </div>
 
       {/* Projects Grid */}
       {filteredProjects.length === 0 ? (
         <div className="text-center py-16 text-slate-500">
-          {searchTerm || sourceFilter !== 'all'
+          {searchTerm || sourceFilter !== 'all' || typeFilter !== 'all'
             ? 'No projects match your search.'
             : isOwner
             ? 'No projects yet. Add your first project!'

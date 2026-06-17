@@ -260,6 +260,13 @@ class ProjectSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Title cannot exceed 200 characters")
         return value
 
+    def validate_project_type(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("Project type is required")
+        if len(value.strip()) > 30:
+            raise serializers.ValidationError("Project type cannot exceed 30 characters")
+        return value.strip()
+
     def validate_repo_url(self, value):
         if not value:
             return value

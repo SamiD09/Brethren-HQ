@@ -34,7 +34,20 @@ if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
-# Catch-all: serve SPA index.html for all non-API routes (production)
+# Catch-all: serve SPA index.html for frontend routes (production)
+# Exclude /accounts/, /admin/ so allauth and Django admin always get first chance
 urlpatterns += [
-    re_path(r'^(?!api/).*$', views.spa_view, name='spa'),
+    re_path(r'^(?!api/|accounts/|admin/).*$', views.spa_view, name='spa'),
 ]
+
+import logging
+logger = logging.getLogger(__name__)
+try:
+    from allauth.socialaccount import providers as _prov
+    _reg = [_p.id for _p in _prov.registry.get_class_list()]
+    logger.info("allauth registered social providers: %s", _reg)
+    for _name in ('google', 'figma', 'github'):
+        if _name not in _reg:
+            logger.warning("Provider '%s' is NOT registered", _name)
+except Exception as exc:
+    logger.error("Failed to check allauth providers: %s", exc)

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { PenTool, Loader2, AlertCircle, Link, Check, X, ChevronRight, FileText } from 'lucide-react';
 import api from '../../../services/api';
+import { TYPE_OPTIONS } from '../../../utils/badges';
+import ProjectTypeSelect from './ProjectTypeSelect';
 
 export default function FigmaForm({ onCreated, onCancel }) {
   const [availableFiles, setAvailableFiles] = useState([]);
@@ -14,6 +16,9 @@ export default function FigmaForm({ onCreated, onCancel }) {
   const [validatingUrl, setValidatingUrl] = useState(false);
   const [validatedFile, setValidatedFile] = useState(null);
   const [pasteError, setPasteError] = useState('');
+
+  const [projectType, setProjectType] = useState('');
+  const [customType, setCustomType] = useState('');
 
   useEffect(() => {
     api.get('/figma/files/')
@@ -54,6 +59,11 @@ export default function FigmaForm({ onCreated, onCancel }) {
 
   const handleCreateProjects = async () => {
     if (selectedKeys.size === 0 && !validatedFile) return;
+    const finalType = customType.trim() || projectType;
+    if (!finalType) {
+      setError('Please select or type a project type');
+      return;
+    }
     setImporting(true);
     setError('');
 
@@ -68,7 +78,7 @@ export default function FigmaForm({ onCreated, onCancel }) {
       for (const file of imported) {
         await api.post('/projects/', {
           source: 'figma',
-          project_type: 'design',
+          project_type: finalType,
           title: file.file_name,
           repo_url: file.figma_url || `https://www.figma.com/file/${file.file_key}`,
           description: '',
@@ -104,6 +114,16 @@ export default function FigmaForm({ onCreated, onCancel }) {
           <p className="text-sm font-medium text-white">Figma Design File</p>
           <p className="text-xs text-slate-500">Browse or paste a file URL</p>
         </div>
+      </div>
+
+      <div className="mb-4">
+        <ProjectTypeSelect
+          value={projectType}
+          onChange={(e) => setProjectType(e.target.value)}
+          options={TYPE_OPTIONS}
+          customType={customType}
+          onCustomTypeChange={setCustomType}
+        />
       </div>
 
       {modalLoading ? (

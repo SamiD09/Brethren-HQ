@@ -2,15 +2,11 @@ import ProjectTypeSelect from './ProjectTypeSelect';
 import { TYPE_OPTIONS } from '../../../utils/badges';
 
 export default function BaseForm({ form, onChange, onSubmit, submitting, onBack, onCancel, customType, onCustomTypeChange, children, thumbnailPreview, onThumbnailChange, thumbnailUploading }) {
-  const isGitHubFig = form.source === 'github' || form.source === 'figma';
-
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {children}
 
-      {!isGitHubFig && (
-        <ProjectTypeSelect value={form.project_type} onChange={onChange} options={TYPE_OPTIONS} customType={customType} onCustomTypeChange={onCustomTypeChange} />
-      )}
+      <ProjectTypeSelect value={form.project_type} onChange={onChange} options={TYPE_OPTIONS} customType={customType} onCustomTypeChange={onCustomTypeChange} />
 
       <div>
         <label className="block text-sm font-medium text-slate-300 mb-1.5">Project Title</label>

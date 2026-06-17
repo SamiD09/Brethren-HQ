@@ -123,10 +123,9 @@ class Project(models.Model):
         help_text="Where the project was added from (github, figma, or manual)"
     )
     project_type = models.CharField(
-        max_length=20,
-        choices=TYPE_CHOICES,
+        max_length=30,
         default='other',
-        help_text="Project type tag (web, mobile, api, etc.)"
+        help_text="Project type tag (web, mobile, api, etc.) or custom type"
     )
     repo_name = models.CharField(max_length=200, blank=True, help_text="GitHub repository name")
     repo_url = models.URLField(blank=True, help_text="GitHub repository URL")

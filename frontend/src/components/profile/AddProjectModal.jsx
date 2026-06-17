@@ -40,7 +40,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
 
   const { form, setForm, handleChange, errors, validate } = useFormState({
     source: 'manual',
-    project_type: 'other',
+    project_type: '',
     title: '',
     repo_name: '',
     repo_url: '',
@@ -56,7 +56,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
     setThumbnailPreview('');
     setForm({
       source,
-      project_type: source === 'github' ? 'github' : source === 'figma' ? 'figma' : 'other',
+      project_type: '',
       title: '',
       repo_name: '',
       repo_url: '',
@@ -109,6 +109,11 @@ export default function AddProjectModal({ onClose, onCreated }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const projectType = form.project_type === 'other' && customType ? customType : form.project_type;
+    if (!projectType && !customType) {
+      setError('Please select or type a project type');
+      return;
+    }
     if (!validate({
       title: required('Title is required'),
       demo_url: isValidUrl('Invalid demo URL'),
@@ -136,11 +141,11 @@ export default function AddProjectModal({ onClose, onCreated }) {
         } catch (e) { console.warn('OG image fetch failed', e); }
       }
 
-      const projectType = form.project_type === 'other' && customType ? customType : form.project_type;
+      const finalProjectType = customType.trim() || form.project_type;
 
       await api.post('/projects/', {
         ...form,
-        project_type: projectType,
+        project_type: finalProjectType,
         og_image_url: ogImageUrl,
         title: form.title || 'Untitled Project',
       });
@@ -274,7 +279,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
                       onClick={() => {
                         setForm({
                           source: 'github',
-                          project_type: 'github',
+                          project_type: '',
                           title: repo.name.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
                           repo_name: repo.full_name,
                           repo_url: repo.html_url,
@@ -366,7 +371,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
                       onClick={() => {
                         setForm({
                           source: 'figma',
-                          project_type: 'figma',
+                          project_type: '',
                           title: file.file_name.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
                           repo_name: '',
                           repo_url: file.figma_url,

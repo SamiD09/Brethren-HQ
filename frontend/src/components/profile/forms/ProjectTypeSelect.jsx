@@ -1,7 +1,9 @@
 export default function ProjectTypeSelect({ value, onChange, options, label, customType, onCustomTypeChange }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-slate-300 mb-1.5">{label || 'Project Type'}</label>
+      <label className="block text-sm font-medium text-slate-300 mb-1.5">
+        {label || 'Project Type'} <span className="text-red-400">*</span>
+      </label>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {options.map((opt) => (
           <label
@@ -24,16 +26,16 @@ export default function ProjectTypeSelect({ value, onChange, options, label, cus
           </label>
         ))}
       </div>
-      {value === 'other' && (
+      <div className="mt-2">
         <input
           type="text"
           value={customType}
           onChange={(e) => onCustomTypeChange(e.target.value)}
-          placeholder="e.g. Chrome Extension, Game, Plugin"
-          maxLength={20}
-          className="mt-2 w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm"
+          placeholder="Or type a custom type (e.g. Chrome Extension, Game, Plugin)"
+          maxLength={30}
+          className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm placeholder-slate-600"
         />
-      )}
+      </div>
     </div>
   );
 }
