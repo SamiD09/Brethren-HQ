@@ -297,21 +297,9 @@ ACCOUNT_LOGOUT_REDIRECT_URL = '/login'
 
 SOCIALACCOUNT_PROVIDERS = {
     'github': {
-        'APP': {
-            'client_id': os.environ.get('GITHUB_CLIENT_ID', ''),
-            'secret': os.environ.get('GITHUB_CLIENT_SECRET', ''),
-            'key': '',
-            'name': 'GitHub',
-        },
         'SCOPE': ['user:email', 'read:user', 'public_repo'],
     },
     'google': {
-        'APP': {
-            'client_id': os.environ.get('GOOGLE_CLIENT_ID', ''),
-            'secret': os.environ.get('GOOGLE_CLIENT_SECRET', ''),
-            'key': '',
-            'name': 'Google',
-        },
         'SCOPE': ['profile', 'email'],
         'AUTH_PARAMS': {
             'access_type': 'offline',
@@ -323,12 +311,6 @@ SOCIALACCOUNT_PROVIDERS = {
     },
     'figma': {
         'ADAPTER': 'core.figma_adapter.FixedFigmaOAuth2Adapter',
-        'APP': {
-            'client_id': os.environ.get('FIGMA_CLIENT_ID', ''),
-            'secret': os.environ.get('FIGMA_CLIENT_SECRET', ''),
-            'key': '',
-            'name': 'Figma',
-        },
         'SCOPE': ['file_content:read', 'file_metadata:read', 'projects:read', 'current_user:read'],
     },
 }
