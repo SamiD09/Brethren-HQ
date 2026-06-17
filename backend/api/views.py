@@ -639,6 +639,9 @@ def iframe_proxy(request):
         return Response({'detail': 'SSL error. The site has an invalid or misconfigured SSL certificate.', 'error_type': 'ssl_error'}, status=502)
     except requests.exceptions.TooManyRedirects:
         return Response({'detail': 'Too many redirects. The site might have a redirect loop.', 'error_type': 'redirect_error'}, status=502)
+    except Exception as exc:
+        logger.error(f"iframe_proxy error: {exc}")
+        return Response({'detail': 'Failed to fetch URL'}, status=502)
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])

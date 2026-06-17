@@ -114,8 +114,10 @@ def get_valid_token(user):
                     logger.info(f"Refreshed Figma token for {user.username}")
                 else:
                     logger.warning(f"Figma token refresh failed: {res.status_code}")
+                    return None
             except Exception as exc:
                 logger.error(f"Figma token refresh exception: {exc}")
+                return None
 
     return token.get_access_token()
 
@@ -491,6 +493,7 @@ class FigmaFileDetailView(generics.GenericAPIView):
 # ─── Step 7: Validate a Figma URL / file_key ──────────────────────────────────
 
 class FigmaFileValidateView(generics.GenericAPIView):
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, GitBranch, Globe, User, PenTool, FileText, Clock, Monitor, AlertTriangle } from 'lucide-react';
 import api from '../services/api';
 import { BADGE_MAP, BADGE_LABEL } from '../utils/badges';
 import ShareButton from '../components/shared/ShareButton';
@@ -34,6 +34,10 @@ export default function ProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [screenshotUrl, setScreenshotUrl] = useState('');
+  const [figmaEmbedFailed, setFigmaEmbedFailed] = useState(false);
+  const [showLivePreview, setShowLivePreview] = useState(false);
+  const [previewError, setPreviewError] = useState('');
+  const iframeRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -222,14 +226,81 @@ export default function ProjectDetailPage() {
               </a>
             </div>
             <div className="aspect-video relative bg-surface-900">
-              <iframe
-                src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
-                title="Figma Design"
-                className="w-full h-full"
-                allowFullScreen
-                loading="lazy"
-              />
+              {figmaEmbedFailed ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                  <PenTool className="w-12 h-12 text-slate-600" />
+                  <p className="text-slate-400 text-sm">Unable to embed this Figma file</p>
+                  <a
+                    href={project.repo_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-brand-400 hover:text-brand-300 text-sm font-medium transition-colors"
+                  >
+                    Open in Figma →
+                  </a>
+                </div>
+              ) : (
+                <iframe
+                  src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
+                  title="Figma Design"
+                  className="w-full h-full"
+                  allowFullScreen
+                  loading="lazy"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                  onError={() => setFigmaEmbedFailed(true)}
+                />
+              )}
             </div>
+          </div>
+        )}
+
+        {/* Live Preview (iframe proxy) */}
+        {project.demo_url && (
+          <div className="glass rounded-2xl overflow-hidden mb-8">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-white flex items-center gap-2">
+                <Monitor className="w-4 h-4" /> Live Preview
+              </h3>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => { setShowLivePreview(!showLivePreview); setPreviewError(''); }}
+                  className={`text-xs font-medium transition-colors ${showLivePreview ? 'text-brand-400' : 'text-slate-400 hover:text-white'}`}
+                >
+                  {showLivePreview ? 'Hide Preview' : 'Show Preview'}
+                </button>
+                <a href={project.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors">
+                  Open Full <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+            {showLivePreview && (
+              <div className="aspect-video relative bg-surface-900">
+                {previewError ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                    <AlertTriangle className="w-10 h-10 text-amber-500/60" />
+                    <p className="text-slate-400 text-sm max-w-xs text-center">{previewError}</p>
+                    <a
+                      href={project.demo_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-brand-400 hover:text-brand-300 text-sm font-medium transition-colors"
+                    >
+                      Open in new tab →
+                    </a>
+                  </div>
+                ) : (
+                  <iframe
+                    ref={iframeRef}
+                    src={`${API_BASE}/api/preview/iframe/?url=${encodeURIComponent(project.demo_url)}`}
+                    title="Live Preview"
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                    onError={() => setPreviewError('Failed to load preview. The site may be down or blocking embeds.')}
+                  />
+                )}
+              </div>
+            )}
           </div>
         )}
 
