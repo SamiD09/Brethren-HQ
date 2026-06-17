@@ -281,3 +281,16 @@ class FigmaFile(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['owner', 'file_key'], name='unique_owner_file_key')
         ]
+
+
+class AuthorizedEmail(models.Model):
+    """Whitelist of emails allowed to register/login via OAuth"""
+    email = models.EmailField(unique=True)
+    notes = models.TextField(blank=True, help_text="Optional note (e.g. why authorized)")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.email

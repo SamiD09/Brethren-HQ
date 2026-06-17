@@ -727,3 +727,38 @@ class OAuthTokenView(generics.GenericAPIView):
         })
 
 
+class SetPasswordView(generics.GenericAPIView):
+    """Set a password for users who signed up via OAuth (no password yet)"""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        password1 = request.data.get('password1', '')
+        password2 = request.data.get('password2', '')
+
+        if not password1 or not password2:
+            return Response(
+                {'detail': 'Both password fields are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if password1 != password2:
+            return Response(
+                {'detail': 'Passwords do not match'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if len(password1) < 8:
+            return Response(
+                {'detail': 'Password must be at least 8 characters'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        request.user.set_password(password1)
+        request.user.save()
+
+        refresh = RefreshToken.for_user(request.user)
+        return Response({
+            'detail': 'Password created successfully',
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+        })
+
+

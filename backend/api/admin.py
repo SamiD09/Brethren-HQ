@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
-from .models import Profile, Project, FigmaToken, FigmaFile
+from .models import Profile, Project, FigmaToken, FigmaFile, AuthorizedEmail
 
 
 @admin.register(Profile)
@@ -294,3 +294,9 @@ class FigmaFileAdmin(admin.ModelAdmin):
         }),
     )
 
+
+@admin.register(AuthorizedEmail)
+class AuthorizedEmailAdmin(admin.ModelAdmin):
+    list_display = ('email', 'notes', 'created_at')
+    search_fields = ('email',)
+    list_filter = ('created_at',)

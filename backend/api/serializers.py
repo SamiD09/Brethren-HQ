@@ -299,5 +299,10 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 
 class CustomUserDetailsSerializer(UserDetailsSerializer):
+    has_usable_password = serializers.SerializerMethodField()
+
     class Meta(UserDetailsSerializer.Meta):
-        fields = UserDetailsSerializer.Meta.fields + ('first_name', 'last_name')
+        fields = UserDetailsSerializer.Meta.fields + ('first_name', 'last_name', 'has_usable_password')
+
+    def get_has_usable_password(self, obj):
+        return obj.has_usable_password()

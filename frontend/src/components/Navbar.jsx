@@ -79,7 +79,7 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
-          {user && (
+          {user ? (
             <div className="ml-4 flex items-center gap-3">
               <Link
                 to={`/profile/${user.username.toLowerCase()}`}
@@ -94,6 +94,13 @@ export default function Navbar() {
                 Logout
               </button>
             </div>
+          ) : (
+            <Link
+              to="/login"
+              className="ml-4 px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 rounded-xl hover:bg-brand-500 transition-all duration-300"
+            >
+              Login
+            </Link>
           )}
         </div>
 
@@ -147,7 +154,7 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
-          {user && (
+          {user ? (
             <>
               <div className="h-px bg-white/8 mx-2 my-1" />
               <Link
@@ -164,6 +171,14 @@ export default function Navbar() {
                 Logout
               </button>
             </>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setMobileOpen(false)}
+              className="block px-4 py-3 text-sm font-medium text-brand-400 hover:text-brand-300 hover:bg-brand-500/5 rounded-xl transition-colors"
+            >
+              Login
+            </Link>
           )}
         </div>
       </div>

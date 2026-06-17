@@ -10,6 +10,7 @@ import AvatarUpload from '../shared/AvatarUpload';
 import NameChangeForm from './forms/NameChangeForm';
 import EmailChangeForm from './forms/EmailChangeForm';
 import PasswordChangeForm from './forms/PasswordChangeForm';
+import CreatePasswordForm from './forms/CreatePasswordForm';
 
 const sections = [
   { id: 'profile', label: 'Profile', icon: User },
@@ -560,10 +561,17 @@ export default function SettingsTab() {
                   <h4 className="text-sm font-semibold text-white mb-4">Name & Username</h4>
                   <NameChangeForm />
                 </div>
-                {/* Change Password */}
+                {/* Password Section - Create or Change */}
                 <div className="glass rounded-2xl p-6">
-                  <h4 className="text-sm font-semibold text-white mb-4">Change Password</h4>
-                  <PasswordChangeForm />
+                  <h4 className="text-sm font-semibold text-white mb-4">
+                    {user?.has_usable_password !== false ? 'Change Password' : 'Create Password'}
+                  </h4>
+                  <p className="text-xs text-slate-500 mb-3">
+                    {user?.has_usable_password !== false
+                      ? 'Update your account password'
+                      : 'You signed up with OAuth. Create a password to enable username/password login.'}
+                  </p>
+                  {user?.has_usable_password !== false ? <PasswordChangeForm /> : <CreatePasswordForm />}
                 </div>
                 {/* Change Email */}
                 <div className="glass rounded-2xl p-6">

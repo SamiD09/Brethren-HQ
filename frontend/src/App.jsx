@@ -4,6 +4,7 @@ import { AuthProvider, AuthContext } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import OAuthCallback from './pages/OAuthCallback';
+import AccessDeniedPage from './pages/AccessDeniedPage';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
@@ -68,6 +69,9 @@ export default function App() {
 
             {/* OAuth Callback - Public (no Navbar/Footer) */}
             <Route path="/oauth/callback" element={<OAuthCallback />} />
+
+            {/* Access Denied - Public (no Navbar/Footer) */}
+            <Route path="/access-denied" element={<AccessDeniedPage />} />
 
             {/* Home - Public */}
             <Route path="/" element={

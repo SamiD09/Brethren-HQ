@@ -7,6 +7,7 @@ from .views import (
     GitHubOAuthConnectView, AvatarUploadView, ThumbnailUploadView,
     fetch_og_image, iframe_proxy, check_url, screenshot_preview, OAuthTokenView,
     GoogleStatusView, GoogleDisconnectView, GoogleOAuthConnectView,
+    SetPasswordView,
 )
 from . import figma_views
 
@@ -18,6 +19,7 @@ urlpatterns = [
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('auth/oauth/token/', OAuthTokenView.as_view(), name='oauth-token'),
+    path('auth/password/set/', SetPasswordView.as_view(), name='set-password'),
 
     # GitHub Integration
     path('github/status/', GitHubStatusView.as_view(), name='github-status'),

@@ -290,6 +290,7 @@ ACCOUNT_ALLOW_REGISTRATION = False
 ACCOUNT_SIGNUP_FIELDS = ['email', 'username*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'username'}
 ACCOUNT_EMAIL_VERIFICATION = 'none'
+SOCIALACCOUNT_ADAPTER = 'api.adapters.AuthorizedEmailAdapter'
 
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://brethrenhq.xyz')
 LOGIN_REDIRECT_URL = FRONTEND_URL.rstrip('/') + '/oauth/callback'
