@@ -503,10 +503,10 @@ class FigmaFileValidateView(generics.GenericAPIView):
 
         # Extract file_key from URL if needed
         if url_or_key.startswith('http'):
-            m = re.search(r'/file/([a-zA-Z0-9_-]+)', url_or_key)
+            m = re.search(r'/(?:file|board|design)/([a-zA-Z0-9_-]+)', url_or_key)
             if not m:
                 return Response(
-                    {'detail': 'Invalid Figma URL. Expected format: https://www.figma.com/file/KEY/name'},
+                    {'detail': 'Invalid Figma URL. Supported formats: https://www.figma.com/file/KEY/name, /board/KEY/name, or /design/KEY/name'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
             file_key = m.group(1)

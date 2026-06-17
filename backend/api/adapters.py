@@ -28,6 +28,4 @@ class AuthorizedEmailAdapter(DefaultSocialAccountAdapter):
 
     def populate_user(self, request, sociallogin, data):
         user = super().populate_user(request, sociallogin, data)
-        from .models import Profile
-        Profile.objects.get_or_create(user=user)
         return user

@@ -611,6 +611,10 @@ def iframe_proxy(request):
         res = requests.get(url, timeout=15, stream=True, headers={
             'User-Agent': 'Mozilla/5.0 (compatible; BrethrenHQ/1.0)',
         })
+
+        if res.url != url and not is_safe_url(res.url):
+            return Response({'detail': 'Redirect target blocked for security'}, status=400)
+
         if res.status_code >= 400:
             return Response({'detail': f'Upstream error: {res.status_code}'}, status=502)
 
@@ -620,7 +624,7 @@ def iframe_proxy(request):
             if len(content) > 5 * 1024 * 1024:
                 return Response({'detail': 'Response too large'}, status=502)
 
-        response = HttpResponse(content=content, status=res.status_code)
+        response = HttpResponse(content=bytes(content), status=res.status_code)
         safe_headers = ['content-type', 'content-length', 'cache-control', 'etag', 'last-modified']
         for key, value in res.headers.items():
             if key.lower() in safe_headers:
