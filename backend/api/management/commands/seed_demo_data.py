@@ -174,6 +174,11 @@ class Command(BaseCommand):
     help = "Seed demo data: 5 test users with profiles and projects"
 
     def handle(self, *args, **options):
+        from django.conf import settings
+        if not settings.DEBUG:
+            self.stderr.write("ERROR: Refusing to seed demo data in production. Set DEBUG=True to override.")
+            return
+
         site = Site.objects.get_current()
         site.domain = os.environ.get("SITE_DOMAIN", "brethrenhq.xyz")
         site.name = "Brethren HQ"

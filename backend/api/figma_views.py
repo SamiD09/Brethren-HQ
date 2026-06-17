@@ -14,8 +14,7 @@ from django.contrib.auth.models import User
 from rest_framework import status, generics
 from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.http import HttpResponseRedirect
 
@@ -101,10 +100,17 @@ def get_valid_token(user):
                 )
                 if res.status_code == 200:
                     data = res.json()
-                    token.access_token = data.get('access_token', token.access_token)
-                    token.refresh_token = data.get('refresh_token', refresh_token)
-                    token.expires_in = data.get('expires_in', token.expires_in)
-                    token.save()
+                    new_access_token = data.get('access_token')
+                    if new_access_token:
+                        token.access_token = new_access_token
+                    new_refresh_token = data.get('refresh_token')
+                    if new_refresh_token:
+                        token.refresh_token = new_refresh_token
+                    new_expires_in = data.get('expires_in')
+                    if new_expires_in:
+                        token.expires_in = new_expires_in
+                    if new_access_token or new_refresh_token or new_expires_in:
+                        token.save()
                     logger.info(f"Refreshed Figma token for {user.username}")
                 else:
                     logger.warning(f"Figma token refresh failed: {res.status_code}")
@@ -341,6 +347,7 @@ class FigmaFilesView(generics.GenericAPIView):
 
         headers = figma_headers(access_token)
         me_data = {}
+        teams_list = []
         files = []
         files_lock = threading.Lock()
 

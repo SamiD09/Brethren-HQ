@@ -1,12 +1,9 @@
-import logging
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import URLValidator
 from dj_rest_auth.serializers import UserDetailsSerializer
 from .models import Profile, Project
-
-logger = logging.getLogger(__name__)
 
 
 class ThumbnailUploadSerializer(serializers.Serializer):
@@ -46,6 +43,13 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username', 'email', 'first_name', 'last_name']
         read_only_fields = ['username']
+
+
+class UserPublicSerializer(serializers.ModelSerializer):
+    """Public-safe user serializer — no email exposed."""
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'first_name', 'last_name']
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -242,7 +246,7 @@ class ProjectListSerializer(serializers.ModelSerializer):
 
 
 class ProjectSerializer(serializers.ModelSerializer):
-    owner = UserSerializer(read_only=True)
+    owner = UserPublicSerializer(read_only=True)
 
     class Meta:
         model = Project

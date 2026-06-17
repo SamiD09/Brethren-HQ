@@ -1,10 +1,10 @@
 import logging
 import socket
+import ipaddress
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlencode, urlparse
 from django.db import models
-from django.db.models import Prefetch
 from django.conf import settings
 from django.contrib.auth import login as django_login
 from rest_framework import viewsets, filters, status, generics
@@ -17,7 +17,6 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework_simplejwt.tokens import RefreshToken
 import django_filters
 from django_filters.rest_framework import DjangoFilterBackend
-from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
 from allauth.socialaccount.models import SocialAccount
@@ -42,6 +41,14 @@ PRIVATE_IP_PREFIXES = (
 )
 PRIVATE_HOSTNAMES = ('localhost', '127.0.0.1', '::1', '0.0.0.0')
 
+def _is_private_ip(ip_str):
+    """Check if an IP address string is private/reserved."""
+    try:
+        addr = ipaddress.ip_address(ip_str)
+        return addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_site_local
+    except ValueError:
+        return False
+
 def is_safe_url(url):
     """Block requests to private/internal IPs to prevent SSRF."""
     try:
@@ -50,10 +57,10 @@ def is_safe_url(url):
         if hostname.lower() in PRIVATE_HOSTNAMES:
             return False
         try:
-            ips = socket.getaddrinfo(hostname, 80)
-            for family, _, _, _, sockaddr in ips:
+            infos = socket.getaddrinfo(hostname, 80)
+            for family, _, _, _, sockaddr in infos:
                 ip = sockaddr[0]
-                if ip.startswith(PRIVATE_IP_PREFIXES):
+                if _is_private_ip(ip):
                     return False
         except (socket.gaierror, OSError):
             return False
@@ -607,9 +614,9 @@ def iframe_proxy(request):
         if res.status_code >= 400:
             return Response({'detail': f'Upstream error: {res.status_code}'}, status=502)
 
-        content = b''
+        content = bytearray()
         for chunk in res.iter_content(chunk_size=65536):
-            content += chunk
+            content.extend(chunk)
             if len(content) > 5 * 1024 * 1024:
                 return Response({'detail': 'Response too large'}, status=502)
 

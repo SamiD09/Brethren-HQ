@@ -3,7 +3,6 @@ import { useState } from 'react';
 export function useFormState(initialValues) {
   const [form, setForm] = useState(initialValues);
   const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -20,17 +19,6 @@ export function useFormState(initialValues) {
     }
   };
 
-  const handleBlur = (e) => {
-    const { name } = e.target;
-    setTouched((prev) => ({ ...prev, [name]: true }));
-  };
-
-  const reset = () => {
-    setForm(initialValues);
-    setErrors({});
-    setTouched({});
-  };
-
   const validate = (validators) => {
     const newErrors = {};
     Object.entries(validators).forEach(([field, validator]) => {
@@ -41,5 +29,5 @@ export function useFormState(initialValues) {
     return Object.keys(newErrors).length === 0;
   };
 
-  return { form, setForm, errors, touched, handleChange, handleBlur, reset, validate };
+  return { form, setForm, errors, handleChange, validate };
 }

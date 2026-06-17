@@ -41,7 +41,6 @@ urlpatterns += [
 ]
 
 import logging
-import os
 
 logger = logging.getLogger(__name__)
 try:

@@ -1,16 +1,66 @@
-# React + Vite
+# Brethren HQ
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A community platform for developers and designers to connect, share projects, and collaborate.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Frontend:** React 19, Vite 8, Tailwind CSS v4, React Router v7
+**Backend:** Django 5.2.15, Django REST Framework, Django Allauth
+**Database:** SQLite (dev) / Neon PostgreSQL (production)
+**Auth:** JWT (SimpleJWT) + OAuth (GitHub, Google, Figma)
 
-## React Compiler
+## Getting Started
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Backend
 
-## Expanding the ESLint configuration
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate  # Windows
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend runs on `localhost:5173`, backend on `localhost:8000`.
+
+## Environment Variables
+
+Copy `.env.example` to `.env` in the backend directory and fill in:
+
+- `SECRET_KEY` — Django secret key
+- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — GitHub OAuth
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — Google OAuth
+- `FIGMA_CLIENT_ID` / `FIGMA_CLIENT_SECRET` — Figma OAuth
+- `DATABASE_URL` — Neon PostgreSQL connection string (production)
+
+## Deployment
+
+- **Frontend:** Vercel at `brethrenhq.xyz`
+- **Backend:** Vercel serverless (WSGI)
+- **Database:** Neon PostgreSQL
+
+## Project Structure
+
+```
+backend/
+  core/          — Django project settings, URLs, WSGI
+  api/           — REST API (profiles, projects, OAuth, Figma integration)
+frontend/
+  src/
+    components/  — Reusable UI components
+    pages/       — Route-level page components
+    hooks/       — Custom React hooks
+    utils/       — Utility functions
+    services/    — API client (axios)
+    context/     — React context (auth)
+```
