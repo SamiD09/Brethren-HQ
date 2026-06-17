@@ -12,6 +12,7 @@ from rest_framework.decorators import action, api_view, permission_classes, thro
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.authentication import SessionAuthentication
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.pagination import PageNumberPagination
 from rest_framework_simplejwt.tokens import RefreshToken
 import django_filters
@@ -361,7 +362,7 @@ class GitHubDisconnectView(generics.GenericAPIView):
 
 class GoogleOAuthConnectView(generics.GenericAPIView):
     """Create Django session and return Google OAuth connect URL"""
-    authentication_classes = [SessionAuthentication]
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -522,7 +523,7 @@ class GitHubReposView(generics.GenericAPIView):
 
 class GitHubOAuthConnectView(generics.GenericAPIView):
     """Create Django session and return GitHub OAuth connect URL"""
-    authentication_classes = [SessionAuthentication]
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):

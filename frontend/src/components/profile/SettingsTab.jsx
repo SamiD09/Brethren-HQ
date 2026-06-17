@@ -164,6 +164,12 @@ export default function SettingsTab() {
       })
       .catch(() => {});
   }, []);
+  const handleSectionChange = (sectionId) => {
+    setActiveSection(sectionId);
+    setError('');
+    setSuccess('');
+  };
+
   const { form, setForm, handleChange, errors, validate } = useFormState({
     display_name: '', role: '', skills: '', bio: '', avatar: '',
     github_url: '', github_public: true,
@@ -268,7 +274,12 @@ export default function SettingsTab() {
       await api.post('/github/disconnect/');
       setGithubConnected(false);
       setGithubUser('');
-    } catch (e) { console.warn('GitHub disconnect failed', e); }
+      setSuccess('GitHub disconnected successfully');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (e) {
+      setError('Failed to disconnect GitHub');
+      console.warn('GitHub disconnect failed', e);
+    }
     setShowGitHubDisconnectConfirm(false);
   };
 
@@ -277,7 +288,12 @@ export default function SettingsTab() {
       await api.post('/figma/disconnect/');
       setFigmaConnected(false);
       setFigmaUser('');
-    } catch (e) { console.warn('Figma disconnect failed', e); }
+      setSuccess('Figma disconnected successfully');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (e) {
+      setError('Failed to disconnect Figma');
+      console.warn('Figma disconnect failed', e);
+    }
     setShowFigmaDisconnectConfirm(false);
   };
 
@@ -296,7 +312,12 @@ export default function SettingsTab() {
       await api.post('/google/disconnect/');
       setGoogleConnected(false);
       setGoogleUser('');
-    } catch (e) { console.warn('Google disconnect failed', e); }
+      setSuccess('Google disconnected successfully');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (e) {
+      setError('Failed to disconnect Google');
+      console.warn('Google disconnect failed', e);
+    }
     setShowGoogleDisconnectConfirm(false);
   };
 
@@ -336,7 +357,7 @@ export default function SettingsTab() {
                   <button
                     key={sec.id}
                     type="button"
-                    onClick={() => setActiveSection(sec.id)}
+                    onClick={() => handleSectionChange(sec.id)}
                     className={`flex flex-col items-center gap-0.5 px-2 py-2 rounded-lg transition-all shrink-0 min-w-[50px] ${
                       isActive
                         ? 'bg-brand-600 text-white'
@@ -616,8 +637,8 @@ export default function SettingsTab() {
             </section>
           )}
 
-          {/* Save Button - always visible (not shown on Account section) */}
-          {activeSection !== 'account' && (
+          {/* Save Button - only on Profile and Social sections */}
+          {(activeSection === 'profile' || activeSection === 'social') && (
             <div className="mt-6">
               <button type="button" onClick={handleSave} disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-brand-600 to-purple-600 text-white font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">

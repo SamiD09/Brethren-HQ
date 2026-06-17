@@ -13,6 +13,7 @@ from django.views import View
 from django.contrib.auth.models import User
 from rest_framework import status, generics
 from rest_framework.authentication import SessionAuthentication
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
@@ -116,7 +117,7 @@ def get_valid_token(user):
 # ─── Step 1: Generate OAuth URL ───────────────────────────────────────────────
 
 class FigmaConnectView(generics.GenericAPIView):
-    authentication_classes = [SessionAuthentication]
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -278,6 +279,20 @@ class FigmaStatusView(generics.GenericAPIView):
                 'figma_user_id':  token.figma_user_id,
             })
         except FigmaToken.DoesNotExist:
+            pass
+
+        try:
+            from allauth.socialaccount.models import SocialAccount
+            sa = SocialAccount.objects.get(user=request.user, provider='figma')
+            extra = sa.extra_data or {}
+            return Response({
+                'connected':      True,
+                'figma_handle':   extra.get('handle', extra.get('username', '')),
+                'figma_email':    extra.get('email', ''),
+                'figma_avatar':   extra.get('image_url', extra.get('avatar_url', '')),
+                'figma_user_id':  extra.get('id', ''),
+            })
+        except SocialAccount.DoesNotExist:
             return Response({'connected': False})
 
 
@@ -287,15 +302,28 @@ class FigmaDisconnectView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        deleted = False
         try:
             token = FigmaToken.objects.get(user=request.user)
             token.delete()
-            return Response({'detail': 'Figma disconnected successfully'})
+            deleted = True
         except FigmaToken.DoesNotExist:
-            return Response(
-                {'detail': 'Figma not connected'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            pass
+
+        try:
+            from allauth.socialaccount.models import SocialAccount
+            sa = SocialAccount.objects.get(user=request.user, provider='figma')
+            sa.delete()
+            deleted = True
+        except SocialAccount.DoesNotExist:
+            pass
+
+        if deleted:
+            return Response({'detail': 'Figma disconnected successfully'})
+        return Response(
+            {'detail': 'Figma not connected'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
 
 # ─── Step 5: Fetch Figma Files from API ───────────────────────────────────────
