@@ -359,6 +359,69 @@ class GitHubDisconnectView(generics.GenericAPIView):
             )
 
 
+class GoogleOAuthConnectView(generics.GenericAPIView):
+    """Create Django session and return Google OAuth connect URL"""
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        django_login(
+            request, request.user,
+            backend='django.contrib.auth.backends.ModelBackend'
+        )
+
+        frontend_url = settings.FRONTEND_URL
+        next_url = request.data.get('next', f'{frontend_url}/profile')
+
+        params = urlencode({'process': 'connect', 'next': next_url})
+        connect_url = f'/accounts/google/login/?{params}'
+
+        return Response({
+            'url': request.build_absolute_uri(connect_url),
+            'next': next_url,
+        })
+
+
+class GoogleStatusView(generics.GenericAPIView):
+    """Check if the current user has Google connected via Allauth"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            social_account = SocialAccount.objects.get(
+                user=request.user,
+                provider='google'
+            )
+            extra_data = social_account.extra_data
+            return Response({
+                'connected': True,
+                'google_email': extra_data.get('email', ''),
+                'google_name': extra_data.get('name', ''),
+                'google_picture': extra_data.get('picture', ''),
+            })
+        except SocialAccount.DoesNotExist:
+            return Response({'connected': False})
+
+
+class GoogleDisconnectView(generics.GenericAPIView):
+    """Disconnect Google from user's account"""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            social_account = SocialAccount.objects.get(
+                user=request.user,
+                provider='google'
+            )
+            social_account.delete()
+            return Response({'detail': 'Google disconnected successfully'})
+        except SocialAccount.DoesNotExist:
+            return Response(
+                {'detail': 'Google not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
 class GitHubReposView(generics.GenericAPIView):
     """Fetch user's public repos from GitHub API"""
     permission_classes = [IsAuthenticated]

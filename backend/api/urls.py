@@ -6,6 +6,7 @@ from .views import (
     GitHubStatusView, GitHubDisconnectView, GitHubReposView,
     GitHubOAuthConnectView, AvatarUploadView, ThumbnailUploadView,
     fetch_og_image, iframe_proxy, check_url, screenshot_preview, OAuthTokenView,
+    GoogleStatusView, GoogleDisconnectView, GoogleOAuthConnectView,
 )
 from . import figma_views
 
@@ -23,6 +24,11 @@ urlpatterns = [
     path('github/connect/', GitHubOAuthConnectView.as_view(), name='github-connect'),
     path('github/disconnect/', GitHubDisconnectView.as_view(), name='github-disconnect'),
     path('github/repos/', GitHubReposView.as_view(), name='github-repos'),
+
+    # Google Integration
+    path('google/connect/', GoogleOAuthConnectView.as_view(), name='google-connect'),
+    path('google/status/', GoogleStatusView.as_view(), name='google-status'),
+    path('google/disconnect/', GoogleDisconnectView.as_view(), name='google-disconnect'),
 
     # Preview (OG Image, iframe proxy, screenshot)
     path('preview/og-image/', fetch_og_image, name='og-image'),
