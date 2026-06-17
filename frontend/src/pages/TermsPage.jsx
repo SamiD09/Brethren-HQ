@@ -57,7 +57,7 @@ export default function TermsPage() {
               <div className="glass rounded-2xl p-6 sm:p-8 space-y-10">
 
                 <p className="text-slate-300 leading-relaxed">
-                  Welcome to Brethren HQ. These Terms of Service (&quot;Terms&quot;) govern your access to and use of the Brethren HQ platform at <span className="text-white font-medium">brethrenhq.xyz</span> (the &quot;Service&quot;). By accessing or using the Service, you agree to be bound by these Terms.
+                  Welcome to Brethren HQ. These Terms of Service (&quot;Terms&quot;) govern your access to and use of the Brethren HQ platform at <span className="text-white font-medium">{import.meta.env.VITE_APP_DOMAIN || 'brethrenhq.xyz'}</span> (the &quot;Service&quot;). By accessing or using the Service, you agree to be bound by these Terms.
                 </p>
 
                 {/* Section: Acceptance */}

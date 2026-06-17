@@ -56,7 +56,7 @@ export default function PrivacyPage() {
               <div className="glass rounded-2xl p-6 sm:p-8 space-y-10">
 
                 <p className="text-slate-300 leading-relaxed">
-                  Brethren HQ (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform at <span className="text-white font-medium">brethrenhq.xyz</span>.
+                  Brethren HQ (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform at <span className="text-white font-medium">{import.meta.env.VITE_APP_DOMAIN || 'brethrenhq.xyz'}</span>.
                 </p>
 
                 {/* Section: Information We Collect */}

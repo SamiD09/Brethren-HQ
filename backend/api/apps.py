@@ -7,3 +7,4 @@ class ApiConfig(AppConfig):
 
     def ready(self):
         import api.signals  # Import signals when app is ready
+        import core.figma_adapter  # noqa: F401 - patches allauth Figma OAuth adapter

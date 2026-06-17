@@ -170,16 +170,21 @@ class FigmaCallbackView(View):
             )
 
         try:
+            import base64
+            credentials = base64.b64encode(
+                f'{FIGMA_CLIENT_ID}:{FIGMA_CLIENT_SECRET}'.encode()
+            ).decode()
             token_res = requests.post(
                 FIGMA_TOKEN_URL,
                 data={
-                    'client_id':     FIGMA_CLIENT_ID,
-                    'client_secret': FIGMA_CLIENT_SECRET,
                     'redirect_uri':  FIGMA_REDIRECT_URI,
                     'code':          code,
                     'grant_type':    'authorization_code',
                 },
-                headers={'Content-Type': 'application/x-www-form-urlencoded'},
+                headers={
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Authorization': f'Basic {credentials}',
+                },
                 timeout=15,
             )
             logger.info(f"Token exchange response: {token_res.status_code}")
