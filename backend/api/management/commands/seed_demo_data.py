@@ -175,7 +175,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         site = Site.objects.get_current()
-        site.domain = os.environ.get("SITE_DOMAIN", "localhost:8000")
+        site.domain = os.environ.get("SITE_DOMAIN", "brethrenhq.xyz")
         site.name = "Brethren HQ"
         site.save()
 

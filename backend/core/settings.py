@@ -28,7 +28,7 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = [
     h.strip() for h in os.environ.get(
         'DJANGO_ALLOWED_HOSTS',
-        'localhost,127.0.0.1'
+        'brethrenhq.xyz'
     ).split(',')
 ]
 
@@ -177,7 +177,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = [
     o.strip() for o in os.environ.get(
         'CORS_ALLOWED_ORIGINS',
-        'http://localhost:5173,http://localhost:5174,https://brethrenhq.xyz'
+        'https://brethrenhq.xyz'
     ).split(',')
 ]
 CORS_ALLOW_CREDENTIALS = True
@@ -211,7 +211,7 @@ if not DEBUG:
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in os.environ.get(
         'CSRF_TRUSTED_ORIGINS',
-        'http://localhost:5173,http://localhost:5174,https://brethrenhq.xyz'
+        'https://brethrenhq.xyz'
     ).split(',')
 ]
 
@@ -291,7 +291,7 @@ ACCOUNT_SIGNUP_FIELDS = ['email', 'username*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'username'}
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 
-FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://brethrenhq.xyz')
 LOGIN_REDIRECT_URL = FRONTEND_URL.rstrip('/') + '/oauth/callback'
 ACCOUNT_LOGOUT_REDIRECT_URL = '/login'
 

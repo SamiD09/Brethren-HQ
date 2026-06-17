@@ -28,7 +28,7 @@ FIGMA_CLIENT_ID     = os.environ.get('FIGMA_CLIENT_ID', '')
 FIGMA_CLIENT_SECRET = os.environ.get('FIGMA_CLIENT_SECRET', '')
 FIGMA_REDIRECT_URI  = os.environ.get(
     'FIGMA_REDIRECT_URI',
-    'http://localhost:8000/api/figma/callback/'
+    'https://brethrenhq.xyz/api/figma/callback/'
 )
 
 FIGMA_AUTH_URL  = 'https://www.figma.com/oauth'
@@ -37,7 +37,7 @@ FIGMA_API_BASE  = 'https://api.figma.com/v1'
 
 FRONTEND_PROFILE_URL = os.environ.get(
     'FRONTEND_URL',
-    'http://localhost:5173'
+    'https://brethrenhq.xyz'
 )
 
 
