@@ -80,9 +80,19 @@ export default function Footer() {
 
           {/* Bottom row */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-xs text-slate-600">
-              &copy; {year} Brethren HQ. All rights reserved.
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="text-xs text-slate-600">
+                &copy; {year} Brethren HQ. All rights reserved.
+              </p>
+              <div className="flex items-center gap-3">
+                <Link to="/privacy" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
+                  Privacy
+                </Link>
+                <Link to="/terms" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
+                  Terms
+                </Link>
+              </div>
+            </div>
             <p className="text-xs text-slate-700 flex items-center gap-1.5">
               Built with <Heart className="w-3 h-3 text-rose-500 fill-rose-500" /> by the Brotherhood
             </p>

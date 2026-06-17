@@ -11,6 +11,8 @@ const BrothersPage = lazy(() => import('./pages/BrothersPage'));
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
 
 function PageFallback() {
   return (
@@ -97,6 +99,20 @@ export default function App() {
             <Route path="/project/:projectId" element={
               <Layout>
                 <ProjectDetailPage />
+              </Layout>
+            } />
+
+            {/* Privacy Policy - Public */}
+            <Route path="/privacy" element={
+              <Layout>
+                <PrivacyPage />
+              </Layout>
+            } />
+
+            {/* Terms of Service - Public */}
+            <Route path="/terms" element={
+              <Layout>
+                <TermsPage />
               </Layout>
             } />
 
