@@ -237,7 +237,7 @@ export default function ProjectDetailPage() {
 
           {/* Metadata below preview */}
           <div className="p-5 md:p-10">
-            <div className="flex flex-wrap items-center gap-3 mb-4">
+            <div className="flex items-center gap-3 mb-4">
               <div className="flex flex-wrap items-center gap-2 flex-1">
                 {projectType && (
                   <span className={`px-3 py-1 rounded-full text-xs font-semibold border border-white/5 ${BADGE_MAP[projectType] || BADGE_MAP.other}`}>

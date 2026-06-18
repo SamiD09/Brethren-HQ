@@ -656,7 +656,7 @@ class FigmaFileValidateView(generics.GenericAPIView):
                 return Response({
                     'file_key':       file_key,
                     'file_name':      meta.get('name', 'Untitled'),
-                    'thumbnail_url':  meta.get('thumbnail_url', ''),
+                    'thumbnail_url':  meta.get('thumbnailUrl', '') or meta.get('thumbnail_url', ''),
                     'figma_url':      f"https://www.figma.com/file/{file_key}",
                     'last_modified':  meta.get('last_modified', ''),
                     'first_page_id':  first_page_id,

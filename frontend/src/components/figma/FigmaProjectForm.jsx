@@ -77,8 +77,8 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
           if (imgRes.data.image_url) {
             thumbnailUrl = imgRes.data.image_url;
           }
-        } catch {
-          // Fall back to generic thumbnail
+        } catch (err) {
+          console.warn('Figma frame export failed, using fallback thumbnail:', err?.response?.data?.detail || err.message);
         }
       }
 
