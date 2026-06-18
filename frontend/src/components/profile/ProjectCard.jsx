@@ -79,7 +79,7 @@ export default function ProjectCard({ project, isOwner, onEdit, onDelete }) {
               onClick={(e) => e.stopPropagation()}
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              Live Demo
+              Live Site
             </a>
           )}
           <Link to={`/project/${project.id}`} className="ml-auto text-slate-500 hover:text-brand-400 transition-colors">

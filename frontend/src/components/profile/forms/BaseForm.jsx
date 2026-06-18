@@ -27,7 +27,7 @@ export default function BaseForm({ form, onChange, onSubmit, submitting, onBack,
       )}
 
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-1.5">Demo URL <span className="text-slate-500 font-normal">(optional)</span></label>
+        <label className="block text-sm font-medium text-slate-300 mb-1.5">Project URL <span className="text-slate-500 font-normal">(optional)</span></label>
         <input type="url" name="demo_url" value={form.demo_url} onChange={onChange}
           className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-500/50 transition-colors text-sm"
           placeholder="https://my-project.vercel.app" />

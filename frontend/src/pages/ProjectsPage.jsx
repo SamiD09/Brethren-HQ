@@ -223,7 +223,7 @@ export default function ProjectsPage() {
                       )}
                       {project.demo_url && (
                         <a href={project.demo_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1.5 text-sm">
-                          <ExternalLink className="w-4 h-4" /> Live Demo
+                           <ExternalLink className="w-4 h-4" /> Live Site
                         </a>
                       )}
                       <ArrowRight className="w-4 h-4 text-slate-500 ml-auto group-hover:text-brand-400 transition-colors" />

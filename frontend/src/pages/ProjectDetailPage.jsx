@@ -150,7 +150,7 @@ export default function ProjectDetailPage() {
     try {
       return new URL(project.demo_url).hostname.replace(/^www\./, '');
     } catch {
-      return 'Live Demo';
+      return 'Live Site';
     }
   })();
 
@@ -332,7 +332,7 @@ export default function ProjectDetailPage() {
                   <a href={project.demo_url} target="_blank" rel="noreferrer" title={project.demo_url} className="flex items-center gap-3 p-3 rounded-xl bg-surface-800/50 hover:bg-surface-800 border border-white/5 hover:border-brand-500/30 transition-all group">
                     <ExternalLink className="w-5 h-5 text-slate-400 group-hover:text-brand-400" />
                     <div>
-                      <p className="text-sm font-medium text-white">Live Demo</p>
+                      <p className="text-sm font-medium text-white">Live Site</p>
                       <p className="text-xs text-slate-500 truncate max-w-[30ch]">{project.demo_url}</p>
                     </div>
                     <ExternalLink className="w-4 h-4 text-slate-500 ml-auto shrink-0" />

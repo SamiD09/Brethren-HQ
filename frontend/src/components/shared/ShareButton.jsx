@@ -94,7 +94,7 @@ export default function ShareButton({ url, title, description, className = '' })
     <>
       <button
         onClick={handleShare}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-800/60 border border-white/5 text-slate-400 hover:text-brand-400 hover:border-brand-500/30 hover:bg-brand-500/10 transition-all text-xs ${className}`}
+        className={`flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-800/60 border border-white/5 text-slate-400 hover:text-brand-400 hover:border-brand-500/30 hover:bg-brand-500/10 transition-all text-xs ${className}`}
         title="Share"
       >
         <Share2 className="w-3.5 h-3.5" />

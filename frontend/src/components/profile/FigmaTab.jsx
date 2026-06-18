@@ -3,6 +3,7 @@ import { PenTool, Loader2, AlertCircle, X, LogOut, FileText } from 'lucide-react
 import api from '../../services/api';
 import { FigmaFileCard } from './figma';
 import FigmaProjectForm from '../figma/FigmaProjectForm';
+import Modal from '../shared/Modal';
 
 export default function FigmaTab() {
   const [connected, setConnected] = useState(false);
@@ -40,6 +41,17 @@ export default function FigmaTab() {
 
   useEffect(() => { fetchStatus(); }, [fetchStatus]);
   useEffect(() => { if (connected) fetchImportedFiles(); }, [connected, fetchImportedFiles]);
+
+  useEffect(() => {
+    if (!connected) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchImportedFiles();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [connected, fetchImportedFiles]);
 
   const handleConnect = async () => {
     setConnecting(true);
@@ -193,17 +205,12 @@ export default function FigmaTab() {
         </>
       )}
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
-          <div className="relative w-full max-w-lg glass-strong rounded-2xl overflow-hidden p-6">
-            <FigmaProjectForm
-              onSuccess={() => { setShowModal(false); fetchImportedFiles(); }}
-              onCancel={() => setShowModal(false)}
-            />
-          </div>
-        </div>
-      )}
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="">
+        <FigmaProjectForm
+          onSuccess={() => { setShowModal(false); fetchImportedFiles(); }}
+          onCancel={() => setShowModal(false)}
+        />
+      </Modal>
     </div>
   );
 }

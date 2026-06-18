@@ -33,7 +33,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
     }
     if (!validate({
       title: required('Title is required'),
-      demo_url: isValidUrl('Invalid demo URL'),
+      demo_url: isValidUrl('Invalid project URL'),
       repo_url: isValidUrl('Invalid GitHub URL'),
     })) return;
     setSubmitting(true);
@@ -133,7 +133,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-1.5">Demo URL <span className="text-slate-500 font-normal">(optional)</span></label>
+          <label className="block text-sm font-medium text-slate-300 mb-1.5">Project URL <span className="text-slate-500 font-normal">(optional)</span></label>
           <input type="url" name="demo_url" value={form.demo_url} onChange={handleChange} className={inputClass('demo_url')} />
           {errors.demo_url && <p className="text-xs text-red-400 mt-1">{errors.demo_url}</p>}
         </div>

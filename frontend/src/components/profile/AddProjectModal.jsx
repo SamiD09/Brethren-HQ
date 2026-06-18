@@ -87,7 +87,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
     if (!projectType && !customType) { setError('Please select or type a project type'); return; }
     if (!validate({
       title: required('Title is required'),
-      demo_url: isValidUrl('Invalid demo URL'),
+      demo_url: isValidUrl('Invalid project URL'),
       repo_url: isValidUrl('Invalid repo URL'),
     })) return;
     setSubmitting(true);
