@@ -19,6 +19,10 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
   const [description, setDescription] = useState('');
   const [technologies, setTechnologies] = useState('');
 
+  const [pages, setPages] = useState([]);
+  const [selectedPage, setSelectedPage] = useState(null);
+  const [selectedFrame, setSelectedFrame] = useState(null);
+
   const debouncedUrl = useDebounce(pasteUrl, 1000);
 
   useEffect(() => {
@@ -36,6 +40,14 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
       const res = await api.post('/figma/files/validate/', { url: pasteUrl.trim() });
       setValidatedFile(res.data);
       setProjectTitle(res.data.file_name || '');
+      const pagesData = res.data.pages || [];
+      setPages(pagesData);
+      if (pagesData.length > 0) {
+        setSelectedPage(pagesData[0]);
+        if (pagesData[0].frames?.length > 0) {
+          setSelectedFrame(pagesData[0].frames[0]);
+        }
+      }
       setStep(2);
     } catch (err) {
       if (!isAuto) {
@@ -55,6 +67,21 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
     setCreating(true);
     setError('');
     try {
+      let thumbnailUrl = validatedFile.thumbnail_url || '';
+      if (selectedFrame?.node_id && validatedFile?.file_key) {
+        try {
+          const imgRes = await api.post('/figma/files/export-image/', {
+            file_key: validatedFile.file_key,
+            node_id: selectedFrame.node_id,
+          });
+          if (imgRes.data.image_url) {
+            thumbnailUrl = imgRes.data.image_url;
+          }
+        } catch {
+          // Fall back to generic thumbnail
+        }
+      }
+
       await api.post('/figma/files/import/', { files: [validatedFile] });
       const res = await api.post('/projects/', {
         source: 'figma',
@@ -64,7 +91,7 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
         description: description.trim(),
         technologies: technologies.trim(),
         demo_url: '',
-        og_image_url: validatedFile.thumbnail_url || '',
+        og_image_url: thumbnailUrl,
       });
       onSuccess(res.data);
     } catch (err) {
@@ -131,8 +158,66 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
             </div>
           </div>
 
-          {validatedFile?.thumbnail_url && (
-            <div className="rounded-xl overflow-hidden border border-white/5 mb-4">
+          {/* Page tabs */}
+          {pages.length > 1 && (
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-1.5">Page</label>
+              <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+                {pages.map((page) => (
+                  <button
+                    key={page.node_id}
+                    onClick={() => {
+                      setSelectedPage(page);
+                      setSelectedFrame(page.frames?.[0] || null);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                      selectedPage?.node_id === page.node_id
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-surface-800 text-slate-400 hover:text-white border border-white/5'
+                    }`}
+                  >
+                    {page.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Frame picker grid */}
+          {selectedPage?.frames?.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-1.5">Pick a thumbnail</label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {selectedPage.frames.map((frame) => (
+                  <button
+                    key={frame.node_id}
+                    type="button"
+                    onClick={() => setSelectedFrame(frame)}
+                    className={`relative aspect-video rounded-xl overflow-hidden border-2 transition-all ${
+                      selectedFrame?.node_id === frame.node_id
+                        ? 'border-purple-500 ring-2 ring-purple-500/30'
+                        : 'border-white/10 hover:border-white/30'
+                    }`}
+                  >
+                    {frame.image_url ? (
+                      <img src={frame.image_url} alt={frame.name} className="w-full h-full object-cover" loading="lazy" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-surface-800">
+                        <PenTool className="w-5 h-5 text-slate-600" />
+                      </div>
+                    )}
+                    <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/60 text-[10px] text-white font-medium truncate max-w-[90%]">
+                      {frame.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Fallback: generic thumbnail if no pages/frames */}
+          {pages.length === 0 && validatedFile?.thumbnail_url && (
+            <div className="rounded-xl overflow-hidden border border-white/5">
               <img src={validatedFile.thumbnail_url} alt="" className="w-full aspect-video object-cover" />
             </div>
           )}

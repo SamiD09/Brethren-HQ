@@ -599,22 +599,59 @@ class FigmaFileValidateView(generics.GenericAPIView):
             if res.status_code == 200:
                 meta = res.json()
 
-                # Fetch first page ID for clean iframe embed
+                # Fetch pages, frames, and thumbnails (depth=2)
                 first_page_id = None
+                pages_data = []
+                all_frame_ids = []
                 try:
                     detail_res = requests.get(
                         f"{FIGMA_API_BASE}/files/{file_key}",
                         headers=headers,
-                        params={'depth': 1},
+                        params={'depth': 2},
                         timeout=15,
                     )
                     if detail_res.status_code == 200:
                         doc = detail_res.json().get('document', {})
-                        pages = [c for c in doc.get('children', []) if c.get('type') == 'CANVAS']
-                        if pages:
-                            first_page_id = pages[0].get('id')
+                        canvas_pages = [c for c in doc.get('children', []) if c.get('type') == 'CANVAS']
+                        for page in canvas_pages:
+                            page_id = page.get('id')
+                            frames = [
+                                {'node_id': child['id'], 'name': child.get('name', 'Untitled')}
+                                for child in page.get('children', [])
+                                if child.get('type') in ('FRAME', 'COMPONENT', 'COMPONENT_SET', 'SECTION')
+                            ]
+                            pages_data.append({
+                                'node_id': page_id,
+                                'name': page.get('name', 'Untitled'),
+                                'frames': frames,
+                            })
+                            for f in frames:
+                                all_frame_ids.append(f['node_id'])
+                            if first_page_id is None:
+                                first_page_id = page_id
                 except Exception:
                     pass
+
+                # Batch export thumbnails for all frames (scale=1 for picker)
+                frame_thumbnails = {}
+                if all_frame_ids:
+                    try:
+                        ids_param = ','.join(all_frame_ids[:50])
+                        img_res = requests.get(
+                            f"{FIGMA_API_BASE}/images/{file_key}",
+                            headers=headers,
+                            params={'ids': ids_param, 'format': 'png', 'scale': 1},
+                            timeout=20,
+                        )
+                        if img_res.status_code == 200:
+                            frame_thumbnails = img_res.json().get('images', {})
+                    except Exception:
+                        pass
+
+                # Attach thumbnails to frames
+                for page in pages_data:
+                    for frame in page['frames']:
+                        frame['image_url'] = frame_thumbnails.get(frame['node_id'], '') or ''
 
                 return Response({
                     'file_key':       file_key,
@@ -623,6 +660,7 @@ class FigmaFileValidateView(generics.GenericAPIView):
                     'figma_url':      f"https://www.figma.com/file/{file_key}",
                     'last_modified':  meta.get('last_modified', ''),
                     'first_page_id':  first_page_id,
+                    'pages':          pages_data,
                 })
             elif res.status_code == 404:
                 return Response(
@@ -633,6 +671,68 @@ class FigmaFileValidateView(generics.GenericAPIView):
                 return Response(
                     {'detail': 'Figma token expired. Please disconnect and reconnect Figma in Settings > Connected Apps.'},
                     status=status.HTTP_401_UNAUTHORIZED
+                )
+            return Response(
+                {'detail': f'Figma API error: {res.status_code}'},
+                status=res.status_code
+            )
+        except requests.RequestException:
+            return Response(
+                {'detail': 'Failed to reach Figma API'},
+                status=status.HTTP_502_BAD_GATEWAY
+            )
+
+
+# ─── Step 7b: Export Frame as High-Res Image ─────────────────────────────────
+
+class FigmaExportImageView(generics.GenericAPIView):
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        file_key = request.data.get('file_key', '').strip()
+        node_id = request.data.get('node_id', '').strip()
+
+        if not file_key or not node_id:
+            return Response(
+                {'detail': 'file_key and node_id are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        access_token = get_valid_token(request.user)
+        if not access_token:
+            return Response(
+                {'detail': 'Figma not connected'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        headers = figma_headers(access_token)
+
+        try:
+            res = requests.get(
+                f"{FIGMA_API_BASE}/images/{file_key}",
+                headers=headers,
+                params={'ids': node_id, 'format': 'png', 'scale': 2},
+                timeout=20,
+            )
+            if res.status_code == 401:
+                fresh = _force_refresh_token(request.user)
+                if fresh:
+                    headers = figma_headers(fresh)
+                    res = requests.get(
+                        f"{FIGMA_API_BASE}/images/{file_key}",
+                        headers=headers,
+                        params={'ids': node_id, 'format': 'png', 'scale': 2},
+                        timeout=20,
+                    )
+            if res.status_code == 200:
+                images = res.json().get('images', {})
+                image_url = images.get(node_id, '')
+                if image_url:
+                    return Response({'image_url': image_url})
+                return Response(
+                    {'detail': 'Failed to export image for this frame'},
+                    status=status.HTTP_502_BAD_GATEWAY
                 )
             return Response(
                 {'detail': f'Figma API error: {res.status_code}'},

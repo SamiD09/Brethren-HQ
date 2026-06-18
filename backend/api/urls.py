@@ -46,6 +46,7 @@ urlpatterns = [
     path('figma/files/',                     figma_views.FigmaFilesView.as_view(),              name='figma-files'),
     path('figma/files/detail/',              figma_views.FigmaFileDetailView.as_view(),         name='figma-file-detail'),
     path('figma/files/validate/',            figma_views.FigmaFileValidateView.as_view(),       name='figma-file-validate'),
+    path('figma/files/export-image/',        figma_views.FigmaExportImageView.as_view(),        name='figma-export-image'),
     path('figma/files/import/',              figma_views.FigmaImportView.as_view(),             name='figma-import'),
     path('figma/imported/',                  figma_views.FigmaImportedFilesView.as_view(),      name='figma-imported'),
     path('figma/imported/<int:file_id>/',    figma_views.FigmaDeleteFileView.as_view(),         name='figma-delete-file'),
