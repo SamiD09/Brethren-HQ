@@ -20,11 +20,10 @@ export default function ConnectorCard({ name, connected, avatar, userName, userE
         <div className="min-w-0 flex-1">
           {connected ? (
             <>
-              <p className="text-sm font-medium text-white truncate">{userName || name}</p>
-              {userEmail ? (
+              <p className="text-xs text-slate-500 font-medium">{name}</p>
+              <p className="text-sm font-medium text-white truncate">{userName || 'Connected'}</p>
+              {userEmail && (
                 <p className="text-xs text-slate-500 truncate">{userEmail}</p>
-              ) : (
-                <p className="text-xs text-slate-600">Connected</p>
               )}
             </>
           ) : (
