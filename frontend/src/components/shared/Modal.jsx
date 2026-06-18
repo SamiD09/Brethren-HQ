@@ -61,12 +61,14 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
     >
       <div ref={contentRef} className={`bg-surface-800 rounded-3xl w-full ${maxWidth} border border-white/10 max-h-[90vh] overflow-y-auto`}>
-        <div className="flex items-center justify-between p-6 border-b border-white/5">
-          <h2 className="text-xl font-bold text-white">{title}</h2>
-          <button onClick={onClose} aria-label="Close modal" className="p-2 text-slate-400 hover:text-white transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        {title && (
+          <div className="flex items-center justify-between p-6 border-b border-white/5">
+            <h2 className="text-xl font-bold text-white">{title}</h2>
+            <button onClick={onClose} aria-label="Close modal" className="p-2 text-slate-400 hover:text-white transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        )}
         <div className="p-6">
           {children}
         </div>

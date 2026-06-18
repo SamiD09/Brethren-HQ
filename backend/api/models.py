@@ -131,7 +131,7 @@ class Project(models.Model):
     repo_url = models.URLField(blank=True, help_text="GitHub repository URL")
     repo_id = models.IntegerField(null=True, blank=True, help_text="GitHub API repo ID")
     demo_url = models.URLField(blank=True, help_text="Live demo URL (Vercel, Netlify, etc)")
-    og_image_url = models.URLField(blank=True, help_text="Cached OG image from demo URL")
+    og_image_url = models.CharField(max_length=500, blank=True, help_text="OG image or Figma thumbnail URL")
     title = models.CharField(max_length=200, blank=True, help_text="Project title (auto-filled from repo if blank)")
     description = models.TextField(blank=True)
     technologies = models.CharField(max_length=500, blank=True, help_text="Comma separated technologies used")
