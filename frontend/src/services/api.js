@@ -5,10 +5,13 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_A
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
   withCredentials: true,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   }
 });
+
+let refreshPromise = null;
 
 api.interceptors.request.use(
   (config) => {
@@ -39,25 +42,53 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
-      try {
-        const refreshToken = localStorage.getItem('refresh_token');
-        if (refreshToken) {
+      if (refreshPromise) {
+        try {
+          await refreshPromise;
+          return api(originalRequest);
+        } catch {
+          return Promise.reject(error);
+        }
+      }
+
+      refreshPromise = (async () => {
+        try {
+          const refreshToken = localStorage.getItem('refresh_token');
+          if (!refreshToken) throw new Error('No refresh token');
+
           const response = await axios.post(
             `${API_BASE_URL}/api/auth/token/refresh/`,
             { refresh: refreshToken },
             { withCredentials: true }
           );
 
+          if (!response.data?.access) throw new Error('No access token in response');
+
           localStorage.setItem('access_token', response.data.access);
+          if (response.data.refresh) {
+            localStorage.setItem('refresh_token', response.data.refresh);
+          }
+
           api.defaults.headers['Authorization'] = `Bearer ${response.data.access}`;
           originalRequest.headers['Authorization'] = `Bearer ${response.data.access}`;
 
           return api(originalRequest);
+        } catch (refreshError) {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          delete api.defaults.headers['Authorization'];
+          window.location.href = '/login';
+          throw refreshError;
         }
-      } catch (refreshError) {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        window.location.href = '/login';
+      })();
+
+      try {
+        const result = await refreshPromise;
+        return result;
+      } catch {
+        return Promise.reject(error);
+      } finally {
+        refreshPromise = null;
       }
     }
 

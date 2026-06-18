@@ -1,0 +1,198 @@
+import { useState, useEffect } from 'react';
+import { PenTool, Loader2, ArrowLeft, Link, Check, X } from 'lucide-react';
+import api from '../../services/api';
+import { useDebounce } from '../../hooks/useDebounce';
+import { TYPE_OPTIONS } from '../../utils/badges';
+import ProjectTypeSelect from '../profile/forms/ProjectTypeSelect';
+
+export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' }) {
+  const [step, setStep] = useState(1);
+  const [pasteUrl, setPasteUrl] = useState(initialUrl);
+  const [validating, setValidating] = useState(false);
+  const [validatedFile, setValidatedFile] = useState(null);
+  const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  const [projectTitle, setProjectTitle] = useState('');
+  const [projectType, setProjectType] = useState('');
+  const [customType, setCustomType] = useState('');
+  const [description, setDescription] = useState('');
+  const [technologies, setTechnologies] = useState('');
+
+  const debouncedUrl = useDebounce(pasteUrl, 1000);
+
+  useEffect(() => {
+    if (!debouncedUrl.trim()) return;
+    if (debouncedUrl.includes('figma.com') || debouncedUrl.length > 20) {
+      handleValidate(true);
+    }
+  }, [debouncedUrl]);
+
+  const handleValidate = async (isAuto = false) => {
+    if (!pasteUrl.trim()) return;
+    setValidating(true);
+    setError('');
+    try {
+      const res = await api.post('/figma/files/validate/', { url: pasteUrl.trim() });
+      setValidatedFile(res.data);
+      setProjectTitle(res.data.file_name || '');
+      setStep(2);
+    } catch (err) {
+      if (!isAuto) {
+        setError(err.response?.data?.detail || 'Failed to validate Figma URL');
+      }
+    } finally {
+      setValidating(false);
+    }
+  };
+
+  const handleCreate = async () => {
+    const finalType = customType.trim() || projectType;
+    if (!finalType) {
+      setError('Please select a project type');
+      return;
+    }
+    setCreating(true);
+    setError('');
+    try {
+      await api.post('/figma/files/import/', { files: [validatedFile] });
+      const res = await api.post('/projects/', {
+        source: 'figma',
+        project_type: finalType,
+        title: projectTitle.trim() || validatedFile.file_name,
+        repo_url: validatedFile.figma_url,
+        description: description.trim(),
+        technologies: technologies.trim(),
+        demo_url: '',
+        og_image_url: validatedFile.thumbnail_url || '',
+      });
+      onSuccess(res.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to create project');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {error && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="ml-auto"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      {step === 1 ? (
+        <>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
+              <PenTool className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-white">Figma Design File</p>
+              <p className="text-xs text-slate-500">Paste a Figma file URL</p>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={pasteUrl}
+              onChange={(e) => { setPasteUrl(e.target.value); setError(''); }}
+              placeholder="https://www.figma.com/file/..."
+              className="flex-1 bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/50 transition-colors"
+              onKeyDown={(e) => { if (e.key === 'Enter') handleValidate(); }}
+            />
+            <button
+              onClick={() => handleValidate()}
+              disabled={!pasteUrl.trim() || validating}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-600 text-white font-medium rounded-xl hover:bg-purple-500 transition-all disabled:opacity-50 text-sm shrink-0"
+            >
+              {validating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link className="w-4 h-4" />}
+              {validating ? '...' : 'Continue'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-3 mb-4">
+            <button onClick={() => setStep(1)} className="text-slate-400 hover:text-white transition-colors">
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
+                <PenTool className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-white">Create Figma Project</p>
+                <p className="text-xs text-slate-500">{validatedFile?.file_name}</p>
+              </div>
+            </div>
+          </div>
+
+          {validatedFile?.thumbnail_url && (
+            <div className="rounded-xl overflow-hidden border border-white/5 mb-4">
+              <img src={validatedFile.thumbnail_url} alt="" className="w-full aspect-video object-cover" />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-1.5">Project Title</label>
+            <input
+              type="text"
+              value={projectTitle}
+              onChange={(e) => setProjectTitle(e.target.value)}
+              placeholder="e.g., My Design System"
+              className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/50 transition-colors"
+            />
+          </div>
+
+          <ProjectTypeSelect
+            value={projectType}
+            onChange={(e) => setProjectType(e.target.value)}
+            options={TYPE_OPTIONS}
+            customType={customType}
+            onCustomTypeChange={setCustomType}
+          />
+
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-1.5">Description</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="Optional project description"
+              className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/50 transition-colors resize-none placeholder-slate-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-1.5">Technologies</label>
+            <input
+              type="text"
+              value={technologies}
+              onChange={(e) => setTechnologies(e.target.value)}
+              placeholder="React, TypeScript, Tailwind (comma-separated)"
+              className="w-full bg-surface-900 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/50 transition-colors placeholder-slate-600"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-4 border-t border-white/5">
+            <button onClick={onCancel} className="px-4 py-2 rounded-xl text-sm text-slate-400 hover:text-white transition-all">
+              Cancel
+            </button>
+            <button
+              onClick={handleCreate}
+              disabled={creating}
+              className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white font-medium rounded-xl hover:from-purple-500 hover:to-purple-600 transition-all disabled:opacity-50 text-sm"
+            >
+              {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              {creating ? 'Creating...' : 'Create Project'}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

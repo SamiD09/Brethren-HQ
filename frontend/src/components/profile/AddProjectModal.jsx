@@ -4,17 +4,14 @@ import { useFormState } from '../../hooks/useFormState';
 import { required, isValidUrl } from '../../utils/validators';
 import Modal from '../shared/Modal';
 import GitHubForm from './forms/GitHubForm';
-import FigmaForm from './forms/FigmaForm';
 import ManualForm from './forms/ManualForm';
 import ProjectSourcePicker from '../projects/ProjectSourcePicker';
 import GitHubRepoPicker from '../projects/GitHubRepoPicker';
-import FigmaFilePicker from '../projects/FigmaFilePicker';
+import FigmaProjectForm from '../figma/FigmaProjectForm';
 
 export default function AddProjectModal({ onClose, onCreated }) {
   const [sourceType, setSourceType] = useState(null);
   const [githubConnected, setGithubConnected] = useState(false);
-  const [figmaConnected, setFigmaConnected] = useState(false);
-  const [figmaFiles, setFigmaFiles] = useState([]);
   const [repos, setRepos] = useState([]);
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -82,18 +79,6 @@ export default function AddProjectModal({ onClose, onCreated }) {
         .catch(() => setGithubConnected(false))
         .finally(() => setChecking(false));
     }
-
-    if (id === 'figma') {
-      setChecking(true);
-      api.get('/figma/status/')
-        .then((res) => {
-          if (!res.data.connected) { setFigmaConnected(false); return; }
-          setFigmaConnected(true);
-          return api.get('/figma/imported/').then((r) => setFigmaFiles(r.data)).catch(() => setFigmaFiles([]));
-        })
-        .catch(() => setFigmaConnected(false))
-        .finally(() => setChecking(false));
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -141,13 +126,6 @@ export default function AddProjectModal({ onClose, onCreated }) {
     } catch { setError('Failed to initiate GitHub connection'); }
   };
 
-  const connectFigma = async () => {
-    try {
-      const res = await api.post('/figma/connect/');
-      window.location.href = res.data.url;
-    } catch { setError('Failed to initiate Figma connection'); }
-  };
-
   const backToSources = () => { setSourceType(null); setShowManualForm(false); setError(''); };
 
   const formProps = {
@@ -188,27 +166,12 @@ export default function AddProjectModal({ onClose, onCreated }) {
 
       {sourceType === 'github' && showManualForm && <GitHubForm {...formProps} />}
 
-      {sourceType === 'figma' && !showManualForm && (
-        <FigmaFilePicker
-          loading={checking}
-          connected={figmaConnected}
-          files={figmaFiles}
-          onSelectFile={(file) => {
-            setForm({
-              source: 'figma', project_type: '',
-              title: file.file_name.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-              repo_name: '', repo_url: file.figma_url, repo_id: null,
-              demo_url: '', description: file.description || '', technologies: '',
-            });
-            setShowManualForm(true);
-          }}
-          onConnect={connectFigma}
-          onManualEntry={() => setShowManualForm(true)}
-          onBack={backToSources}
+      {sourceType === 'figma' && (
+        <FigmaProjectForm
+          onSuccess={() => { onCreated(); onClose(); }}
+          onCancel={backToSources}
         />
       )}
-
-      {sourceType === 'figma' && showManualForm && <FigmaForm onCreated={onCreated} onCancel={onClose} />}
 
       {sourceType === 'manual' && <ManualForm {...formProps} />}
     </Modal>

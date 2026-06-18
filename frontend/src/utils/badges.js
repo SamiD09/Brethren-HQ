@@ -23,6 +23,7 @@ export const TYPE_OPTIONS = [
   { value: 'cli', label: 'CLI Tool' },
   { value: 'design', label: 'Design / UI' },
   { value: 'docs', label: 'Documentation' },
+  { value: 'other', label: 'Other' },
 ];
 
 export const ALL_TYPE_VALUES = TYPE_OPTIONS.map(o => o.value);

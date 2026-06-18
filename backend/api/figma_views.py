@@ -598,12 +598,31 @@ class FigmaFileValidateView(generics.GenericAPIView):
                     )
             if res.status_code == 200:
                 meta = res.json()
+
+                # Fetch first page ID for clean iframe embed
+                first_page_id = None
+                try:
+                    detail_res = requests.get(
+                        f"{FIGMA_API_BASE}/files/{file_key}",
+                        headers=headers,
+                        params={'depth': 1},
+                        timeout=15,
+                    )
+                    if detail_res.status_code == 200:
+                        doc = detail_res.json().get('document', {})
+                        pages = [c for c in doc.get('children', []) if c.get('type') == 'CANVAS']
+                        if pages:
+                            first_page_id = pages[0].get('id')
+                except Exception:
+                    pass
+
                 return Response({
-                    'file_key':      file_key,
-                    'file_name':     meta.get('name', 'Untitled'),
-                    'thumbnail_url': meta.get('thumbnail_url', ''),
-                    'figma_url':     f"https://www.figma.com/file/{file_key}",
-                    'last_modified': meta.get('last_modified', ''),
+                    'file_key':       file_key,
+                    'file_name':      meta.get('name', 'Untitled'),
+                    'thumbnail_url':  meta.get('thumbnail_url', ''),
+                    'figma_url':      f"https://www.figma.com/file/{file_key}",
+                    'last_modified':  meta.get('last_modified', ''),
+                    'first_page_id':  first_page_id,
                 })
             elif res.status_code == 404:
                 return Response(

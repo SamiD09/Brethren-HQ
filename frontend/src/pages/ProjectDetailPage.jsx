@@ -59,6 +59,7 @@ export default function ProjectDetailPage() {
   const [error, setError] = useState('');
   const [screenshotUrl, setScreenshotUrl] = useState('');
   const [figmaEmbedFailed, setFigmaEmbedFailed] = useState(false);
+  const [figmaFirstPageId, setFigmaFirstPageId] = useState('');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -104,6 +105,18 @@ export default function ProjectDetailPage() {
         }
       });
     return () => controller.abort();
+  }, [project]);
+
+  useEffect(() => {
+    if (project?.source !== 'figma' || !project?.repo_url) return;
+    const match = project.repo_url.match(/\/(?:file|board|design)\/([a-zA-Z0-9_-]+)/);
+    if (!match) return;
+    const fileKey = match[1];
+    api.post('/figma/files/validate/', { url: fileKey })
+      .then(res => {
+        if (res.data?.first_page_id) setFigmaFirstPageId(res.data.first_page_id);
+      })
+      .catch(() => {});
   }, [project]);
 
   if (loading) {
@@ -160,11 +173,7 @@ export default function ProjectDetailPage() {
         {/* ═══ Unified Hero Preview — same structure for ALL types ═══ */}
         <div className="glass rounded-3xl overflow-hidden mb-8">
           {/* Badge bar at top */}
-          <div className="flex items-center justify-between px-5 py-3 border-b border-white/5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-800 text-slate-400 border border-white/5">
-              <SourceIcon className="w-3.5 h-3.5" />
-              {SOURCE_LABELS[project.source] || 'Project'}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-white/5">
             <div className="flex items-center gap-3">
               {project.source === 'figma' && project.repo_url && (
                 <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-purple-400 hover:text-purple-300 transition-colors font-semibold">
@@ -192,7 +201,7 @@ export default function ProjectDetailPage() {
                 <FallbackPreview icon={PenTool} label="Figma Design" url={project.repo_url} />
               ) : (
                 <iframe
-                  src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}`}
+                  src={`https://www.figma.com/embed?embed_host=brethrenhq&url=${encodeURIComponent(project.repo_url)}${figmaFirstPageId ? `&node-id=${encodeURIComponent(figmaFirstPageId)}` : ''}`}
                   title="Figma Design"
                   className="w-full h-full"
                   allowFullScreen
@@ -228,28 +237,23 @@ export default function ProjectDetailPage() {
 
           {/* Metadata below preview */}
           <div className="p-5 md:p-10">
-            <div className="flex flex-wrap items-center gap-2 mb-4">
-              {project.source && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-800 text-slate-400 border border-white/5">
-                  <SourceIcon className="w-3.5 h-3.5" />
-                  {SOURCE_LABELS[project.source] || project.source}
-                </span>
-              )}
-              {projectType && (
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${BADGE_MAP[projectType] || BADGE_MAP.other}`}>
-                  {BADGE_LABEL[projectType] || projectType}
-                </span>
-              )}
-              {!project.is_public && (
-                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                  Private
-                </span>
-              )}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+              <div className="flex flex-wrap items-center gap-2 flex-1">
+                {projectType && (
+                  <span className={`px-3 py-1 rounded-full text-xs font-semibold border border-white/5 ${BADGE_MAP[projectType] || BADGE_MAP.other}`}>
+                    {BADGE_LABEL[projectType] || projectType}
+                  </span>
+                )}
+                {!project.is_public && (
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    Private
+                  </span>
+                )}
+              </div>
               <ShareButton
                 url={window.location.href}
                 title={project.title || project.repo_name || 'Project'}
                 description={project.description || ''}
-                className="ml-auto"
               />
             </div>
 
@@ -280,8 +284,8 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Content grid */}
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="md:col-span-2 space-y-8">
             {project.description && (
               <div className="glass rounded-2xl p-6 md:p-8">
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-white mb-4">About</h2>
