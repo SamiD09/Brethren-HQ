@@ -36,11 +36,11 @@ export default function SettingsTab() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [githubConnected, setGithubConnected] = useState(false);
-  const [githubUser, setGithubUser] = useState('');
+  const [githubData, setGithubData] = useState(null);
   const [figmaConnected, setFigmaConnected] = useState(false);
-  const [figmaUser, setFigmaUser] = useState('');
+  const [figmaData, setFigmaData] = useState(null);
   const [googleConnected, setGoogleConnected] = useState(false);
-  const [googleUser, setGoogleUser] = useState('');
+  const [googleData, setGoogleData] = useState(null);
   const [showLogoutAllConfirm, setShowLogoutAllConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showGitHubDisconnectConfirm, setShowGitHubDisconnectConfirm] = useState(false);
@@ -52,7 +52,11 @@ export default function SettingsTab() {
       .then((res) => {
         if (res.data.connected) {
           setGithubConnected(true);
-          setGithubUser(res.data.github_username || '');
+          setGithubData({
+            avatar: res.data.github_avatar || '',
+            username: res.data.github_username || '',
+            email: res.data.github_email || '',
+          });
         }
       })
       .catch(() => {});
@@ -60,7 +64,11 @@ export default function SettingsTab() {
       .then((res) => {
         if (res.data.connected) {
           setFigmaConnected(true);
-          setFigmaUser(res.data.figma_handle || res.data.figma_email || '');
+          setFigmaData({
+            avatar: res.data.figma_avatar || '',
+            handle: res.data.figma_handle || '',
+            email: res.data.figma_email || '',
+          });
         }
       })
       .catch(() => {});
@@ -68,7 +76,11 @@ export default function SettingsTab() {
       .then((res) => {
         if (res.data.connected) {
           setGoogleConnected(true);
-          setGoogleUser(res.data.google_email || res.data.google_name || '');
+          setGoogleData({
+            picture: res.data.google_picture || '',
+            name: res.data.google_name || '',
+            email: res.data.google_email || '',
+          });
         }
       })
       .catch(() => {});
@@ -172,7 +184,7 @@ export default function SettingsTab() {
     try {
       await api.post('/github/disconnect/');
       setGithubConnected(false);
-      setGithubUser('');
+      setGithubData(null);
       setSuccess('GitHub disconnected successfully');
       setTimeout(() => setSuccess(''), 3000);
     } catch (e) {
@@ -185,7 +197,7 @@ export default function SettingsTab() {
     try {
       await api.post('/figma/disconnect/');
       setFigmaConnected(false);
-      setFigmaUser('');
+      setFigmaData(null);
       setSuccess('Figma disconnected successfully');
       setTimeout(() => setSuccess(''), 3000);
     } catch (e) {
@@ -207,7 +219,7 @@ export default function SettingsTab() {
     try {
       await api.post('/google/disconnect/');
       setGoogleConnected(false);
-      setGoogleUser('');
+      setGoogleData(null);
       setSuccess('Google disconnected successfully');
       setTimeout(() => setSuccess(''), 3000);
     } catch (e) {
@@ -294,9 +306,9 @@ export default function SettingsTab() {
           )}
           {activeSection === 'connectors' && (
             <ConnectorsSection
-              githubConnected={githubConnected} githubUser={githubUser}
-              figmaConnected={figmaConnected} figmaUser={figmaUser}
-              googleConnected={googleConnected} googleUser={googleUser}
+              githubConnected={githubConnected} githubData={githubData}
+              figmaConnected={figmaConnected} figmaData={figmaData}
+              googleConnected={googleConnected} googleData={googleData}
               onGitHubConnect={async () => {
                 try {
                   const res = await api.post('/github/connect/', { next: `${window.location.origin}/brothers` });

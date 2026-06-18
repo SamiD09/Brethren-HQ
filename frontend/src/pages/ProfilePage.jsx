@@ -5,8 +5,6 @@ import { AuthContext } from '../context/AuthContext';
 import api from '../services/api';
 import TabNavigation from '../components/profile/TabNavigation';
 import ProjectsTab from '../components/profile/ProjectsTab';
-import GitHubTab from '../components/profile/GitHubTab';
-import FigmaTab from '../components/profile/FigmaTab';
 import SettingsTab from '../components/profile/SettingsTab';
 
 function SocialLink({ url, label }) {
@@ -225,8 +223,6 @@ export default function ProfilePage() {
             {activeTab === 'projects' && (
               <ProjectsTab profileUsername={profile.user.username} isOwner={true} />
             )}
-            {activeTab === 'github' && <GitHubTab />}
-            {activeTab === 'figma' && <FigmaTab />}
             {activeTab === 'settings' && <SettingsTab />}
           </div>
         </>

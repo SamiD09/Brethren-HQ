@@ -1,17 +1,15 @@
-import { FolderGit2, GitBranch, PenTool, Settings } from 'lucide-react';
+import { FolderGit2, Settings } from 'lucide-react';
 
 const tabs = [
   { id: 'projects', label: 'Projects', icon: FolderGit2 },
-  { id: 'github', label: 'GitHub', icon: GitBranch },
-  { id: 'figma', label: 'Figma', icon: PenTool },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export default function TabNavigation({ activeTab, onTabChange }) {
   return (
     <div className="mb-8">
-      {/* Mobile: 2×2 grid of pill buttons */}
-      <div className="grid grid-cols-4 gap-1.5 sm:hidden">
+      {/* Mobile: 2-column grid of pill buttons */}
+      <div className="grid grid-cols-2 gap-1.5 sm:hidden">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -32,7 +30,7 @@ export default function TabNavigation({ activeTab, onTabChange }) {
         })}
       </div>
 
-      {/* Desktop/tablet: horizontal underline tabs (original style) */}
+      {/* Desktop/tablet: horizontal underline tabs */}
       <div className="hidden sm:flex gap-1 border-b border-white/5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
