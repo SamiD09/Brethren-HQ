@@ -2,24 +2,47 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils.text import slugify
 from django.core import signing
+import hashlib
+import base64
+import os
 
 
 FIGMA_TOKEN_SALT = 'brethren_figma_token'
 
 
+def _get_fernet():
+    """Get a Fernet instance using a key derived from SECRET_KEY."""
+    from django.conf import settings
+    secret = settings.SECRET_KEY or ''
+    key_hash = hashlib.sha256(secret.encode()).digest()
+    fernet_key = base64.urlsafe_b64encode(key_hash)
+    from cryptography.fernet import Fernet
+    return Fernet(fernet_key)
+
+
 def encrypt_token(token):
-    if token:
+    """Encrypt token using Fernet (AES-128-CBC). Falls back to Signer if cryptography unavailable."""
+    if not token:
+        return token
+    try:
+        return _get_fernet().encrypt(token.encode()).decode()
+    except Exception:
         return signing.Signer(salt=FIGMA_TOKEN_SALT).sign(token)
-    return token
 
 
 def decrypt_token(signed_token):
-    if signed_token:
-        try:
-            return signing.Signer(salt=FIGMA_TOKEN_SALT).unsign(signed_token)
-        except signing.BadSignature:
-            return signed_token
-    return signed_token
+    """Decrypt Fernet-encrypted token. Falls back to Signer for backward compatibility."""
+    if not signed_token:
+        return signed_token
+    try:
+        return _get_fernet().decrypt(signed_token.encode()).decode()
+    except Exception:
+        pass
+    # Backward compatibility: try old Signer format
+    try:
+        return signing.Signer(salt=FIGMA_TOKEN_SALT).unsign(signed_token)
+    except signing.BadSignature:
+        return signed_token
 
 
 class Profile(models.Model):
@@ -75,19 +98,26 @@ class Profile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
+        from django.db import IntegrityError
         new_slug = slugify(self.user.username)
         if not new_slug:
             new_slug = f"user-{self.user.id}"
         if new_slug != self.slug or not self.pk:
             self.slug = new_slug
             if not self.pk:
-                # Check for collision on create and append suffix if needed
                 original_slug = self.slug
                 suffix = 1
-                while Profile.objects.filter(slug=self.slug).exists():
-                    self.slug = f"{original_slug}-{suffix}"
-                    suffix += 1
-        super().save(*args, **kwargs)
+                while True:
+                    try:
+                        super().save(*args, **kwargs)
+                        return
+                    except IntegrityError:
+                        self.slug = f"{original_slug}-{suffix}"
+                        suffix += 1
+                        if suffix > 100:
+                            raise
+        else:
+            super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.user.username}'s Profile"
@@ -135,8 +165,8 @@ class Project(models.Model):
     title = models.CharField(max_length=200, blank=True, help_text="Project title (auto-filled from repo if blank)")
     description = models.TextField(blank=True)
     technologies = models.CharField(max_length=500, blank=True, help_text="Comma separated technologies used")
-    is_public = models.BooleanField(default=True, help_text="Public/Private visibility")
-    created_at = models.DateTimeField(auto_now_add=True)
+    is_public = models.BooleanField(default=True, help_text="Public/Private visibility", db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
@@ -205,7 +235,13 @@ class FigmaToken(models.Model):
 
     @staticmethod
     def _is_encrypted(value):
-        return value and ':' in value and len(value.split(':')[-1]) == 43
+        if not value:
+            return False
+        # Fernet tokens start with 'gAAAAA' and contain no ':'
+        if value.startswith('gAAAAA'):
+            return True
+        # Old Signer format contains ':'
+        return ':' in value and len(value.split(':')[-1]) == 43
 
     def __str__(self):
         return f"{self.user.username}'s Figma Token"

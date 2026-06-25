@@ -45,7 +45,7 @@ export default function SkillsInput({ value, onChange }) {
       {tags.map((tag, i) => (
         <span key={i} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-brand-500/15 border border-brand-500/25 text-brand-300 text-sm">
           {tag}
-          <button type="button" onClick={() => removeTag(i)} className="hover:text-brand-100 transition-colors">
+          <button type="button" onClick={() => removeTag(i)} aria-label="Remove skill" className="hover:text-brand-100 transition-colors">
             <X className="w-3 h-3" />
           </button>
         </span>

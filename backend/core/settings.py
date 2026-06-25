@@ -242,6 +242,7 @@ REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
     'og_image': '30/minute',
     'file_upload': '20/minute',
     'iframe_proxy': '30/minute',
+    'auth_operations': '10/minute',
 }
 
 if DEBUG:

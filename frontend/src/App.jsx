@@ -15,6 +15,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PageFallback() {
   return (
@@ -119,6 +120,15 @@ export default function App() {
             <Route path="/profile/:username" element={
               <Layout>
                 <ProfilePage />
+              </Layout>
+            } />
+
+            {/* 404 Catch-All */}
+            <Route path="*" element={
+              <Layout>
+                <Suspense fallback={<PageFallback />}>
+                  <NotFoundPage />
+                </Suspense>
               </Layout>
             } />
           </Routes>

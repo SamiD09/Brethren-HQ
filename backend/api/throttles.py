@@ -1,4 +1,4 @@
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import UserRateThrottle, AnonRateThrottle
 
 
 class GitHubReposThrottle(UserRateThrottle):
@@ -15,3 +15,7 @@ class FileUploadThrottle(UserRateThrottle):
 
 class ProxyThrottle(UserRateThrottle):
     scope = 'iframe_proxy'
+
+
+class AuthThrottle(AnonRateThrottle):
+    scope = 'auth_operations'

@@ -103,6 +103,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     const updateProfile = async (profileData) => {
+        if (!profile) throw new Error('Profile not loaded yet');
         const res = await api.put(`/profiles/${profile.slug}/`, profileData);
         setProfile(res.data);
         return res.data;

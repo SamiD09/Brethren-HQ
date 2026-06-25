@@ -99,11 +99,7 @@ export default function ProjectDetailPage() {
       .then(data => {
         if (data.screenshot_url) setScreenshotUrl(data.screenshot_url);
       })
-      .catch(err => {
-        if (err.name !== 'AbortError') {
-          console.warn('Screenshot fetch failed:', err);
-        }
-      });
+      .catch(() => {});
     return () => controller.abort();
   }, [project]);
 
@@ -262,12 +258,12 @@ export default function ProjectDetailPage() {
             </h1>
 
             <Link
-              to={`/profile/${project.owner.username}`}
+              to={`/profile/${project.owner?.username || ''}`}
               className="inline-flex items-center gap-2 mb-5 px-3 py-1.5 rounded-full bg-surface-800/60 border border-white/5 hover:border-brand-500/30 hover:text-brand-300 transition-all text-sm text-slate-400"
             >
               <User className="w-3.5 h-3.5" />
               <span>by</span>
-              <span className="font-semibold text-white">{project.owner.username}</span>
+              <span className="font-semibold text-white">{project.owner?.username || 'Unknown'}</span>
             </Link>
 
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">

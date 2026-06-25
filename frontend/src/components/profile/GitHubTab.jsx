@@ -24,8 +24,6 @@ export default function GitHubTab() {
     } catch (err) {
       if (err.response?.status === 403) {
         setTokenError('Your GitHub token has expired or lacks required permissions. Please reconnect.');
-      } else {
-        console.error('Failed to fetch GitHub status', err);
       }
     } finally {
       setLoading(false);
@@ -39,7 +37,6 @@ export default function GitHubTab() {
       const allProjects = res.data.results || res.data || [];
       setGithubProjects(allProjects.filter(p => p.source === 'github'));
     } catch (err) {
-      console.error('Failed to fetch GitHub projects', err);
     } finally {
       setLoadingProjects(false);
     }
@@ -53,9 +50,7 @@ export default function GitHubTab() {
     try {
       const res = await api.post('/github/connect/', { next: `${window.location.origin}/brothers` });
       window.location.href = res.data.url;
-    } catch (err) {
-      console.error('Failed to connect GitHub', err);
-    }
+    } catch (err) {}
   };
 
   const confirmDisconnect = async () => {
@@ -65,7 +60,6 @@ export default function GitHubTab() {
       setGithubProjects([]);
       setShowDisconnectConfirm(false);
     } catch (err) {
-      console.error('Failed to disconnect GitHub', err);
       setShowDisconnectConfirm(false);
     }
   };

@@ -47,7 +47,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
           if (ogRes.data.og_image) {
             payload.og_image_url = ogRes.data.og_image;
           }
-        } catch (e) { console.warn('OG image fetch failed', e); }
+        } catch (e) {}
       }
 
       await api.put(`/projects/${project.id}/`, payload);

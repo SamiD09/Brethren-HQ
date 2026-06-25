@@ -66,7 +66,6 @@ export default function ProjectsPage() {
       setPage(pageNum);
       setHasNext(!!res.data.next);
     } catch (err) {
-      console.error('Failed to fetch projects', err);
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -147,7 +146,7 @@ export default function ProjectsPage() {
             className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-800 border border-white/5 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/20 transition-all"
           />
           {search && (
-            <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
+            <button onClick={clearSearch} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
               <X className="w-4 h-4" />
             </button>
           )}
@@ -198,7 +197,7 @@ export default function ProjectsPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-brand-300 mb-1">by {project.owner.username}</p>
+                    <p className="text-sm text-brand-300 mb-1">by {project.owner?.username || 'Unknown'}</p>
                     {project.technologies && (
                       <div className="flex flex-wrap gap-1.5 mb-3">
                         {project.technologies.split(',').slice(0, 3).map((tech, i) => (

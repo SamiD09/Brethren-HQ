@@ -27,7 +27,7 @@ from .serializers import (
     ThumbnailUploadSerializer,
 )
 from .permissions import IsOwnerOrReadOnly, IsProfileOwnerOrReadOnly
-from .throttles import GitHubReposThrottle, OGImageThrottle, FileUploadThrottle, ProxyThrottle
+from .throttles import GitHubReposThrottle, OGImageThrottle, FileUploadThrottle, ProxyThrottle, AuthThrottle
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +131,7 @@ class ProfileViewSet(viewsets.ModelViewSet):
     def me(self, request):
         """Get current user's full profile"""
         try:
-            profile = Profile.objects.get(user=request.user)
+            profile = Profile.objects.select_related('user').prefetch_related('user__socialaccount_set').get(user=request.user)
             serializer = ProfileSerializer(profile)
             return Response(serializer.data)
         except Profile.DoesNotExist:
@@ -200,7 +200,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
     def my_projects(self, request):
         """Get current user's projects (including private)"""
-        projects = Project.objects.filter(owner=request.user).order_by('-created_at')
+        projects = Project.objects.select_related('owner').filter(owner=request.user).order_by('-created_at')
         page = self.paginate_queryset(projects)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
@@ -219,9 +219,9 @@ class ProjectViewSet(viewsets.ModelViewSet):
             )
         is_owner = request.user.is_authenticated and request.user.username == username
         if is_owner:
-            projects = Project.objects.filter(owner__username=username).order_by('-created_at')
+            projects = Project.objects.select_related('owner').filter(owner__username=username).order_by('-created_at')
         else:
-            projects = Project.objects.filter(
+            projects = Project.objects.select_related('owner').filter(
                 owner__username=username, is_public=True
             ).order_by('-created_at')
         page = self.paginate_queryset(projects)
@@ -264,8 +264,8 @@ class AvatarUploadView(generics.GenericAPIView):
             logger.info(f"Avatar uploaded for user {request.user.username}")
             return Response({'url': url, 'message': 'Avatar uploaded successfully'}, status=status.HTTP_200_OK)
         except Exception as e:
-            logger.error(f"Avatar upload failed for user {request.user.username}: {str(e)}", exc_info=True)
-            return Response({'detail': f'Upload failed: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+            logger.exception('Upload error')
+            return Response({'detail': 'Upload failed. Please try again.'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ThumbnailUploadView(generics.GenericAPIView):
@@ -293,8 +293,8 @@ class ThumbnailUploadView(generics.GenericAPIView):
             logger.info(f"Thumbnail uploaded for user {request.user.username}")
             return Response({'url': url, 'message': 'Thumbnail uploaded successfully'}, status=status.HTTP_200_OK)
         except Exception as e:
-            logger.error(f"Thumbnail upload failed for user {request.user.username}: {str(e)}", exc_info=True)
-            return Response({'detail': f'Upload failed: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+            logger.exception('Upload error')
+            return Response({'detail': 'Upload failed. Please try again.'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class GitHubStatusView(generics.GenericAPIView):
@@ -687,7 +687,7 @@ def check_url(request):
         return Response({'reachable': False, 'error_type': 'redirect_error', 'detail': 'Too many redirects'})
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 @throttle_classes([ProxyThrottle])
 def screenshot_preview(request):
     """Return a screenshot URL for a given website URL via Microlink API"""
@@ -725,7 +725,7 @@ class OAuthTokenView(generics.GenericAPIView):
     """Exchange Django session (from allauth OAuth) for JWT tokens"""
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]
-    throttle_classes = [FileUploadThrottle]
+    throttle_classes = [AuthThrottle]
 
     def post(self, request):
         user = request.user

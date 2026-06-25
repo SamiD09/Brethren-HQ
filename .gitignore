@@ -48,6 +48,9 @@ frontend/.vite/
 logs/
 npm-debug.log*
 yarn-debug.log*
+
+# Embedded repos
+frontend/src/components/profile/emberskysys/
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*

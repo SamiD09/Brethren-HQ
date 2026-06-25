@@ -58,7 +58,6 @@ export default function BrothersPage() {
       setPage(pageNum);
       setHasNext(!!res.data.next);
     } catch (err) {
-      console.error('Failed to fetch profiles', err);
       setError('Failed to load brothers');
     } finally {
       setLoading(false);
@@ -131,7 +130,7 @@ export default function BrothersPage() {
             className="w-full bg-surface-800/50 border border-white/5 rounded-2xl pl-14 pr-12 py-4 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500/50 transition-colors"
           />
           {searchTerm && (
-            <button onClick={clearSearch} className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
+            <button onClick={clearSearch} aria-label="Clear search" className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
               <X className="w-5 h-5" />
             </button>
           )}

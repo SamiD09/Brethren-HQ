@@ -106,7 +106,7 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
       {error && (
         <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
           <span>{error}</span>
-          <button onClick={() => setError('')} className="ml-auto"><X className="w-4 h-4" /></button>
+          <button onClick={() => setError('')} aria-label="Dismiss error" className="ml-auto"><X className="w-4 h-4" /></button>
         </div>
       )}
 

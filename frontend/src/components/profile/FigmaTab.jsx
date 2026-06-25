@@ -107,7 +107,7 @@ export default function FigmaTab() {
         <div className="mb-6 flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
-          <button onClick={() => setError('')} className="ml-auto"><X className="w-4 h-4" /></button>
+          <button onClick={() => setError('')} aria-label="Dismiss error" className="ml-auto"><X className="w-4 h-4" /></button>
         </div>
       )}
 
