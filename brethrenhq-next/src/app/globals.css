@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper: #F5F1E8;
+    --surface: #FBF9F3;
+    --surface-hover: #EDE7D9;
+    --ink: #1C1A16;
+    --muted: #6B655A;
+    --line: #DDD6C6;
+    --ember: #B8431F;
+    --ember-hover: #9C3717;
+    --ember-subtle: #F5EBE6;
+    --moss: #2F4A3A;
+    --moss-subtle: #EBF1ED;
+    --danger: #A62B2B;
+    --focus-ring: #B8431F;
+  }
+
+  .dark {
+    --paper: #141310;
+    --surface: #1C1A16;
+    --surface-hover: #26231E;
+    --ink: #EDE8DC;
+    --muted: #9A9384;
+    --line: #2E2B25;
+    --ember: #E0663C;
+    --ember-hover: #EC7A53;
+    --ember-subtle: #2A1B16;
+    --moss: #7FA68C;
+    --moss-subtle: #1A251F;
+    --danger: #E55656;
+    --focus-ring: #E0663C;
+  }
+
+  * {
+    border-color: var(--line);
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Accessible visible focus states */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@theme {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ember: var(--ember);
+  --color-ember-hover: var(--ember-hover);
+  --color-ember-subtle: var(--ember-subtle);
+  --color-moss: var(--moss);
+  --color-moss-subtle: var(--moss-subtle);
+  --color-danger: var(--danger);
+  --color-focus-ring: var(--focus-ring);
+
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Legibility scrim over images */
+.scrim-bottom {
+  background: linear-gradient(180deg, transparent 40%, rgba(20, 19, 16, 0.85) 100%);
+}

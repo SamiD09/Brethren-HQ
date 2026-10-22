@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Option 3: Architectural Workshop Bracketed Stencil Monogram -->
+  <path d="M6 14V8H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M42 14V8H30" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M6 34V40H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M42 34V40H30" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="14" y="30" font-family="'Newsreader', serif" font-size="20" font-weight="700" fill="currentColor">B</text>
+  <text x="28" y="24" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#B8431F">HQ</text>
+</svg>

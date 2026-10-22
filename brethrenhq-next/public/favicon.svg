@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <!-- BrethrenHQ Monogram Favicon -->
+  <rect width="32" height="32" rx="4" fill="#1C1A16"/>
+  <!-- Stem -->
+  <rect x="8" y="7" width="4" height="18" rx="1" fill="#EDE8DC"/>
+  <!-- Bowl -->
+  <circle cx="17.5" cy="18.5" r="6.5" stroke="#EDE8DC" stroke-width="3.5" fill="none"/>
+  <!-- Ember core highlight -->
+  <circle cx="17.5" cy="18.5" r="2" fill="#E0663C"/>
+</svg>

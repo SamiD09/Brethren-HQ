@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" fill="none">
+  <!-- Option 1: Display Serif Wordmark with Mono 'hq' and Ember Dot -->
+  <style>
+    .word { font-family: 'Newsreader', Georgia, serif; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500; letter-spacing: 0.04em; }
+    .dot { fill: #B8431F; }
+    .ink { fill: currentColor; }
+  </style>
+  <text x="0" y="34" class="word ink">brethren</text>
+  <text x="138" y="34" class="mono ink">hq</text>
+  <circle cx="168" cy="32" r="3.5" class="dot" />
+</svg>

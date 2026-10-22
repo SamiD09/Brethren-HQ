@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Option 2: Geometric Craftsman 'b' Monogram with Ember Accent -->
+  <rect width="48" height="48" rx="6" fill="currentColor" fill-opacity="0.06"/>
+  <!-- Stem -->
+  <rect x="12" y="10" width="6" height="28" rx="1.5" fill="currentColor"/>
+  <!-- Bowl -->
+  <circle cx="26" cy="28" r="10" stroke="currentColor" stroke-width="5" fill="none"/>
+  <!-- Ember core highlight -->
+  <circle cx="26" cy="28" r="3" fill="#B8431F"/>
+</svg>

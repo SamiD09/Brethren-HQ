@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" fill="none">
+  <!-- BrethrenHQ Apple Touch Icon -->
+  <rect width="180" height="180" rx="36" fill="#1C1A16"/>
+  <!-- Stem -->
+  <rect x="45" y="38" width="22" height="104" rx="4" fill="#EDE8DC"/>
+  <!-- Bowl -->
+  <circle cx="98" cy="105" r="37" stroke="#EDE8DC" stroke-width="20" fill="none"/>
+  <!-- Ember core highlight -->
+  <circle cx="98" cy="105" r="11" fill="#E0663C"/>
+</svg>
