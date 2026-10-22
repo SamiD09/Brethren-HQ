@@ -54,3 +54,9 @@ frontend/src/components/profile/emberskysys/
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+.neon
+.neon/
+*.neon
+
+.vercel
+.env*.local

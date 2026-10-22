@@ -30,6 +30,7 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
 
@@ -55,6 +56,7 @@ export default function ProjectsPage() {
       setLoadingMore(true);
     }
     try {
+      setError('');
       const qs = buildQuery(pageNum);
       const res = await api.get(`/projects/?${qs}`);
       const data = res.data.results || [];
@@ -65,7 +67,8 @@ export default function ProjectsPage() {
       }
       setPage(pageNum);
       setHasNext(!!res.data.next);
-    } catch (err) {
+    } catch {
+      setError('Failed to load projects. Please try again.');
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -92,15 +95,13 @@ export default function ProjectsPage() {
   const handleSearchKeyDown = (e) => {
     if (e.key === 'Enter') {
       clearTimeout(searchTimerRef.current);
-      setDebouncedSearch(search);
-      fetchPage(1, true);
+      setDebouncedSearch(search); // useEffect will trigger fetchPage
     }
   };
 
   const clearSearch = () => {
     setSearch('');
-    setDebouncedSearch('');
-    fetchPage(1, true);
+    setDebouncedSearch(''); // useEffect will trigger fetchPage
   };
 
   if (loading) {
@@ -175,7 +176,14 @@ export default function ProjectsPage() {
       </div>
 
       <div>
-        {!Array.isArray(projects) || projects.length === 0 ? (
+
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl mb-6 text-center">
+          {error}
+        </div>
+      )}
+
+      {!error && (!Array.isArray(projects) || projects.length === 0) ? (
           <div className="py-12 text-center text-slate-500">
             No projects match your filters. Try adjusting your search.
           </div>

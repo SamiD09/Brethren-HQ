@@ -92,7 +92,7 @@ export default function SettingsTab() {
     setSuccess('');
   };
 
-  const { form, setForm, handleChange, errors, validate } = useFormState({
+  const { form, setForm, handleChange, validate } = useFormState({
     display_name: '', role: '', skills: '', bio: '', avatar: '',
     github_url: '', github_public: true,
     portfolio_url: '', portfolio_public: true,
@@ -133,7 +133,7 @@ export default function SettingsTab() {
         notifications_enabled: profile.notifications_enabled ?? true,
       });
     }
-  }, [profile]);
+  }, [profile, setForm]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -175,7 +175,7 @@ export default function SettingsTab() {
     try {
       const res = await api.post('/figma/connect/');
       window.location.href = res.data.url;
-    } catch (err) {
+    } catch {
       setError('Failed to connect Figma');
     }
   };
@@ -187,7 +187,7 @@ export default function SettingsTab() {
       setGithubData(null);
       setSuccess('GitHub disconnected successfully');
       setTimeout(() => setSuccess(''), 3000);
-    } catch (e) {
+    } catch {
       setError('Failed to disconnect GitHub');
     }
     setShowGitHubDisconnectConfirm(false);
@@ -200,7 +200,7 @@ export default function SettingsTab() {
       setFigmaData(null);
       setSuccess('Figma disconnected successfully');
       setTimeout(() => setSuccess(''), 3000);
-    } catch (e) {
+    } catch {
       setError('Failed to disconnect Figma');
     }
     setShowFigmaDisconnectConfirm(false);
@@ -210,7 +210,7 @@ export default function SettingsTab() {
     try {
       const res = await api.post('/google/connect/', { next: `${window.location.origin}/brothers` });
       window.location.href = res.data.url;
-    } catch (err) {
+    } catch {
       setError('Failed to connect Google');
     }
   };
@@ -222,7 +222,7 @@ export default function SettingsTab() {
       setGoogleData(null);
       setSuccess('Google disconnected successfully');
       setTimeout(() => setSuccess(''), 3000);
-    } catch (e) {
+    } catch {
       setError('Failed to disconnect Google');
     }
     setShowGoogleDisconnectConfirm(false);
@@ -230,7 +230,8 @@ export default function SettingsTab() {
 
   const confirmDeleteAccount = () => {
     setShowDeleteConfirm(false);
-    alert('Account deletion coming soon.');
+    setSuccess('Account deletion is not yet available. Please contact an admin.');
+    setTimeout(() => setSuccess(''), 5000);
   };
 
   return (
@@ -313,7 +314,7 @@ export default function SettingsTab() {
                 try {
                   const res = await api.post('/github/connect/', { next: `${window.location.origin}/brothers` });
                   window.location.href = res.data.url;
-                } catch (e) { setError('Failed to connect GitHub'); }
+                } catch { setError('Failed to connect GitHub'); }
               }}
               onGitHubDisconnect={() => setShowGitHubDisconnectConfirm(true)}
               onFigmaConnect={handleFigmaConnect}
@@ -335,7 +336,7 @@ export default function SettingsTab() {
             <DangerZoneSection onLogoutAll={handleLogoutAll} onDeleteAccount={handleDeleteAccount} />
           )}
 
-          {(activeSection === 'profile' || activeSection === 'social') && (
+          {(activeSection === 'profile' || activeSection === 'social' || activeSection === 'privacy' || activeSection === 'preferences') && (
             <div className="mt-6">
               <button type="button" onClick={handleSave} disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-brand-600 to-purple-600 text-white font-semibold rounded-xl hover:from-brand-500 hover:to-purple-500 transition-all disabled:opacity-50">

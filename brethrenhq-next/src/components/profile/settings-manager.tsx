@@ -2,15 +2,19 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { LogOut, Trash2, AlertTriangle } from 'lucide-react';
+import { LogOut, Trash2, AlertTriangle, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { signOutAllSessionsAction, deleteAccountAction } from '@/server/actions/account';
+import { signOutAllSessionsAction, deleteAccountAction, exportUserDataAction } from '@/server/actions/account';
 import { signOut } from '@/lib/auth-client';
 import { copy } from '@/lib/copy';
 
 export function SettingsManager() {
   const router = useRouter();
+
+  // Export data state
+  const [isExporting, setIsExporting] = React.useState(false);
+  const [exportError, setExportError] = React.useState<string | null>(null);
 
   // Sign out all
   const [isSigningOutAll, setIsSigningOutAll] = React.useState(false);
@@ -21,6 +25,33 @@ export function SettingsManager() {
   const [confirmText, setConfirmText] = React.useState('');
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
+
+  const handleDownloadData = async () => {
+    setIsExporting(true);
+    setExportError(null);
+    try {
+      const res = await exportUserDataAction();
+      if (!res.success || !res.data) {
+        setExportError(res.error || 'Failed to export your data.');
+        return;
+      }
+
+      const jsonStr = JSON.stringify(res.data, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `brethrenhq-data-export-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError('An unexpected error occurred while preparing your export.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleSignOutAll = async () => {
     setIsSigningOutAll(true);
@@ -89,6 +120,34 @@ export function SettingsManager() {
 
         {signOutMsg && (
           <p className="font-mono text-xs text-[var(--ember)]">{signOutMsg}</p>
+        )}
+      </section>
+
+      {/* Member Rights: Data Portability */}
+      <section className="space-y-4 border-t border-[var(--line)] pt-6">
+        <h3 className="font-serif text-lg font-semibold text-[var(--ink)]">
+          Your Data & Member Rights
+        </h3>
+        <p className="font-sans text-xs sm:text-sm text-[var(--muted)] leading-relaxed max-w-xl">
+          Download a machine-readable JSON archive of your member profile, catalogued projects, and account metadata. Third-party authentication tokens, passwords, and other members&apos; private data are strictly excluded.
+        </p>
+
+        <div className="pt-1">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={isExporting}
+            onClick={handleDownloadData}
+            className="gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{isExporting ? 'Generating export...' : 'Download my data (JSON)'}</span>
+          </Button>
+        </div>
+
+        {exportError && (
+          <p className="font-mono text-xs text-[var(--danger)]">{exportError}</p>
         )}
       </section>
 

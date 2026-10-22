@@ -4,6 +4,7 @@ import './globals.css';
 import { ThemeProvider, themeInitScript } from '@/components/shared/theme-provider';
 import { Navbar } from '@/components/shared/navbar';
 import { Footer } from '@/components/shared/footer';
+import { TermsReacceptGate } from '@/components/auth/terms-reaccept-modal';
 import { copy } from '@/lib/copy';
 
 const newsreader = Newsreader({
@@ -57,6 +58,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
         <ThemeProvider>
+          <TermsReacceptGate />
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />

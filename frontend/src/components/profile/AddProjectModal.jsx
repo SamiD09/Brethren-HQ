@@ -31,7 +31,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
     reader.readAsDataURL(file);
   };
 
-  const { form, setForm, handleChange, errors, validate } = useFormState({
+  const { form, setForm, handleChange, validate } = useFormState({
     source: 'manual',
     project_type: '',
     title: '',
@@ -107,7 +107,7 @@ export default function AddProjectModal({ onClose, onCreated }) {
         try {
           const ogRes = await api.post('/preview/og-image/', { url: form.demo_url });
           ogImageUrl = ogRes.data.og_image || '';
-        } catch (e) { /* ignore */ }
+        } catch { /* ignore */ }
       }
       const finalProjectType = customType.trim() || form.project_type;
       await api.post('/projects/', { ...form, project_type: finalProjectType, og_image_url: ogImageUrl, title: form.title || 'Untitled Project' });

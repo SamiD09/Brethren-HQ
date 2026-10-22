@@ -47,13 +47,15 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
           if (ogRes.data.og_image) {
             payload.og_image_url = ogRes.data.og_image;
           }
-        } catch (e) {}
+        } catch {
+          // Ignore preview generation failure
+        }
       }
 
       await api.put(`/projects/${project.id}/`, payload);
       onUpdated();
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to update project');
+    } catch {
+      setError('Failed to update project');
     } finally {
       setSubmitting(false);
     }
@@ -67,7 +69,7 @@ export default function EditProjectModal({ project, onClose, onUpdated }) {
     try {
       await api.delete(`/projects/${project.id}/`);
       onUpdated();
-    } catch (err) {
+    } catch {
       setError('Failed to delete project');
       setShowDeleteConfirm(false);
     }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, X, User as UserIcon, ArrowRight, Loader2 } from 'lucide-react';
 import api from '../services/api';
@@ -35,17 +35,14 @@ export default function BrothersPage() {
   const [hasNext, setHasNext] = useState(false);
   const searchTimerRef = useRef(null);
 
-  useEffect(() => {
-    fetchPage(1, true);
-  }, [debouncedSearch]);
-
-  const fetchPage = async (pageNum, replace = false) => {
+  const fetchPage = useCallback(async (pageNum, replace = false) => {
     if (replace) {
       setLoading(true);
     } else {
       setLoadingMore(true);
     }
     try {
+      setError('');
       const params = new URLSearchParams({ page: pageNum });
       if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
       const res = await api.get(`/profiles/?${params.toString()}`);
@@ -57,13 +54,21 @@ export default function BrothersPage() {
       }
       setPage(pageNum);
       setHasNext(!!res.data.next);
-    } catch (err) {
+    } catch {
       setError('Failed to load brothers');
     } finally {
       setLoading(false);
       setLoadingMore(false);
     }
-  };
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    fetchPage(1, true);
+  }, [fetchPage]);
+
+  useEffect(() => {
+    return () => clearTimeout(searchTimerRef.current);
+  }, []);
 
   const handleSearchChange = (e) => {
     const value = e.target.value;
@@ -76,13 +81,8 @@ export default function BrothersPage() {
 
   const clearSearch = () => {
     setSearchTerm('');
-    setDebouncedSearch('');
-    fetchPage(1, true);
+    setDebouncedSearch(''); // useEffect will trigger fetchPage
   };
-
-  useEffect(() => {
-    return () => clearTimeout(searchTimerRef.current);
-  }, []);
 
   if (loading) {
     return (

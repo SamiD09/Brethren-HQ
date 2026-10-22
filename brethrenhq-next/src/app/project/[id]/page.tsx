@@ -7,6 +7,8 @@ import { GithubIcon, FigmaIcon } from '@/components/shared/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
+import { ClickToLoadEmbed } from '@/components/shared/click-to-load-embed';
+import { ReportModal } from '@/components/shared/report-modal';
 import { getProjectById } from '@/server/db/queries';
 import { getViewer } from '@/server/authorization';
 
@@ -75,20 +77,28 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           <span>Back to catalogue</span>
         </Link>
 
-        {(isOwner || isAdmin) && (
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs text-[var(--ember)] border border-[var(--ember)]/30 bg-[var(--ember-subtle)] px-2 py-0.5 rounded-[3px]">
-              {isOwner ? 'Author view' : 'Admin view'}
-            </span>
-            {authorSlug && (
-              <Link href={`/profile/${authorSlug}`}>
-                <Button variant="secondary" size="sm">
-                  Manage in profile
-                </Button>
-              </Link>
-            )}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          <ReportModal
+            targetType="project"
+            targetId={project.id}
+            targetTitle={project.title}
+          />
+
+          {(isOwner || isAdmin) && (
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs text-[var(--ember)] border border-[var(--ember)]/30 bg-[var(--ember-subtle)] px-2 py-0.5 rounded-[3px]">
+                {isOwner ? 'Author view' : 'Admin view'}
+              </span>
+              {authorSlug && (
+                <Link href={`/profile/${authorSlug}`}>
+                  <Button variant="secondary" size="sm">
+                    Manage in profile
+                  </Button>
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Project Header */}
@@ -197,33 +207,17 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
       )}
 
       {/* Media / Visual Showcase */}
-      <section className="rounded-[6px] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
-        {project.projectType === 'figma' && project.demoUrl && project.demoUrl.includes('figma.com') ? (
-          <div className="space-y-4">
-            <div className="relative aspect-[16/10] w-full bg-[var(--paper)]">
-              <iframe
-                src={`https://www.figma.com/embed?embed_host=share&url=${encodeURIComponent(
-                  project.demoUrl,
-                )}`}
-                className="w-full h-full border-0"
-                allowFullScreen
-                sandbox="allow-scripts allow-same-origin allow-presentation"
-                title={`Figma embed for ${project.title}`}
-              />
-            </div>
-            <div className="p-4 border-t border-[var(--line)] bg-[var(--paper)]/50 flex items-center justify-between text-xs font-mono text-[var(--muted)]">
-              <span>Interactive Figma preview</span>
-              <a
-                href={project.demoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[var(--ember)] hover:underline inline-flex items-center gap-1"
-              >
-                Open directly in Figma &rarr;
-              </a>
-            </div>
-          </div>
-        ) : project.ogImageUrl ? (
+      {project.projectType === 'figma' && project.demoUrl && project.demoUrl.includes('figma.com') ? (
+        <ClickToLoadEmbed
+          src={`https://www.figma.com/embed?embed_host=share&url=${encodeURIComponent(
+            project.demoUrl,
+          )}`}
+          title={`Figma embed for ${project.title}`}
+          openUrl={project.demoUrl}
+          providerName="Figma"
+        />
+      ) : project.ogImageUrl ? (
+        <section className="rounded-[6px] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
           <div className="relative aspect-[16/10] w-full bg-[var(--paper)]">
             <Image
               src={project.ogImageUrl}
@@ -234,7 +228,9 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               className="object-cover object-top"
             />
           </div>
-        ) : (
+        </section>
+      ) : (
+        <section className="rounded-[6px] border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
           <div className="p-16 text-center bg-[var(--paper)]/40 space-y-2">
             <span className="font-mono text-xs uppercase tracking-wider text-[var(--muted)]">
               Visual preview not provided
@@ -243,8 +239,8 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               {project.title}
             </p>
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Description & Details */}
       <section className="space-y-6">

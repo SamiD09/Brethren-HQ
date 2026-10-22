@@ -185,6 +185,31 @@ This log records all key architectural choices, deliberate omissions, schema tra
 ### 11.5 Plain-Voice Auth Error Mapping & Zero-Secret Admin CLI
 - **Decision:** Map all Better Auth error codes to plain, human explanations in `src/lib/copy.ts` and surface them on `/login` and `/access-denied`. Provide `pnpm auth:add-admin` CLI command accepting `ADMIN_EMAIL` to avoid hardcoding personal administrator data in seed files.
 
+---
+
+## 12. Phase 12 Decisions: Legal, Privacy & Compliance Architecture
+
+### 12.1 Cookie Consent Banner Omission Based on Full Technical Necessity
+- **Decision:** Omit invasive cookie consent banners in favor of a permanent `/cookies` disclosure page and footer link.
+- **Rationale:** The production cookie audit confirmed BrethrenHQ sets zero advertising cookies, zero third-party tracking pixels, and zero cross-site analytics. The session cookie (`better-auth.session_token`, 7-day duration) and OAuth state cookie (`better-auth.state`, 10-minute transient) fall squarely under the strictly necessary exemption of Article 5(3) of the EU ePrivacy Directive. The `theme` key in `localStorage` is an explicit, user-initiated functional preference.
+
+### 12.2 Click-to-Load Previews for Third-Party Embeds
+- **Decision:** Replace auto-loading iframes (such as Figma and live demo sites) with a `ClickToLoadEmbed` client component.
+- **Rationale:** Auto-loading iframes dispatch third-party HTTP requests and allow external domains (`figma.com`) to set cookies or run telemetry scripts prior to user interaction. Click-to-load presents a clear notice ("This loads a page from another site, which may set its own cookies"), a "Load preview" button, and an "Open in new tab" link. No network connection is initiated until the user clicks.
+
+### 12.3 Versioned Terms Acceptance & Re-acceptance Gating
+- **Decision:** Store `termsVersion` (text) and `termsAcceptedAt` (timestamp with timezone) on the `user` table. Render a non-dismissible `<TermsReacceptGate />` modal whenever an authenticated member's accepted terms version does not match `CURRENT_TERMS_VERSION` ('2.0').
+- **Rationale:** Ensures legally verifiable consent records for active members when terms or privacy disclosures are substantially revised, fulfilling GDPR and consumer protection compliance standards without breaking the user experience.
+
+### 12.4 GDPR Article 20 Machine-Readable Data Portability (Download My Data)
+- **Decision:** Implement `exportUserDataAction` returning a structured, machine-readable JSON document containing the member's account, profile, projects, figma file metadata, and initiated audit events.
+- **Security Safeguard:** Authentication tokens (`accessToken`, `refreshToken`, `accessTokenEnc`, `refreshTokenEnc`) and password hashes are strictly omitted from the export payload. The action is rate-limited to 5 requests per hour and logged in the immutable audit ledger.
+
+### 12.5 Permanent Account Deletion with Forensic Anonymization
+- **Decision:** Implement `deleteAccountAction` executing a cascading transaction across `profile`, `project`, `figma_connection`, `figma_file`, `session`, `account`, and `user`. Anonymize historical records in `audit_log` by setting `actorId = null` rather than deleting audit rows.
+- **Rationale:** Complies with GDPR Article 17 (Right to Erasure) while satisfying legitimate interests under GDPR Article 6(1)(f) to retain tamper-evident, non-identifiable security audit records to defend against fraud and abuse.
+
+
 
 
 

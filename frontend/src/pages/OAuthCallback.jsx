@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useRef, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, Loader2, ArrowRight } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
@@ -10,6 +10,7 @@ export default function OAuthCallback() {
   const [username, setUsername] = useState('');
   const { handleOAuthCallback } = useContext(AuthContext);
   const navigate = useNavigate();
+  const navTimerRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +39,7 @@ export default function OAuthCallback() {
 
         localStorage.setItem('login_welcome', 'true');
 
-        setTimeout(() => {
+        navTimerRef.current = setTimeout(() => {
           navigate('/', { replace: true });
         }, 2500);
       } catch (err) {
@@ -53,7 +54,8 @@ export default function OAuthCallback() {
     };
 
     exchange();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; clearTimeout(navTimerRef.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

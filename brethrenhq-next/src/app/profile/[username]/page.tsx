@@ -6,6 +6,7 @@ import { GithubIcon, TwitterIcon, LinkedinIcon } from '@/components/shared/icons
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { ProjectCard } from '@/components/shared/project-card';
+import { ReportModal } from '@/components/shared/report-modal';
 import { getProfileBySlug } from '@/server/db/queries';
 import { getViewer } from '@/server/authorization';
 import { copy } from '@/lib/copy';
@@ -92,11 +93,18 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           />
 
           <div className="space-y-1.5 flex-1">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[var(--ink)]">
-                {profile.displayName || 'Member'}
-              </h1>
-              <span className="font-mono text-xs text-[var(--muted)]">@{profile.slug}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[var(--ink)]">
+                  {profile.displayName || 'Member'}
+                </h1>
+                <span className="font-mono text-xs text-[var(--muted)]">@{profile.slug}</span>
+              </div>
+              <ReportModal
+                targetType="profile"
+                targetId={profile.id}
+                targetTitle={profile.displayName || profile.slug}
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">

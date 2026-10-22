@@ -81,3 +81,11 @@ export function rateLimitGitHub(identifier: string): RateLimitResult {
 export function rateLimitAuth(identifier: string): RateLimitResult {
   return checkRateLimit(`auth:${identifier}`, 10, 60); // 10 auth attempts per minute
 }
+
+export function rateLimitDataExport(identifier: string): RateLimitResult {
+  return checkRateLimit(`export:${identifier}`, 5, 3600); // 5 data exports per hour
+}
+
+export function rateLimitReports(identifier: string): RateLimitResult {
+  return checkRateLimit(`report:${identifier}`, 10, 3600); // 10 reports per hour
+}

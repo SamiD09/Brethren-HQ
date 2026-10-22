@@ -50,6 +50,17 @@ export const auth = betterAuth({
         defaultValue: 'member',
         input: false,
       },
+      termsVersion: {
+        type: 'string',
+        required: false,
+        defaultValue: '2.0',
+        input: false,
+      },
+      termsAcceptedAt: {
+        type: 'date',
+        required: false,
+        input: false,
+      },
     },
   },
   emailAndPassword: {

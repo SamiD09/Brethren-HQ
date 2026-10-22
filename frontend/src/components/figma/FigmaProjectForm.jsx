@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { PenTool, Loader2, ArrowLeft, Link, Check, X } from 'lucide-react';
 import api from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -25,14 +25,7 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
 
   const debouncedUrl = useDebounce(pasteUrl, 1000);
 
-  useEffect(() => {
-    if (!debouncedUrl.trim()) return;
-    if (debouncedUrl.includes('figma.com') || debouncedUrl.length > 20) {
-      handleValidate(true);
-    }
-  }, [debouncedUrl]);
-
-  const handleValidate = async (isAuto = false) => {
+  const handleValidate = useCallback(async (isAuto = false) => {
     if (!pasteUrl.trim()) return;
     setValidating(true);
     setError('');
@@ -56,7 +49,14 @@ export default function FigmaProjectForm({ onSuccess, onCancel, initialUrl = '' 
     } finally {
       setValidating(false);
     }
-  };
+  }, [pasteUrl]);
+
+  useEffect(() => {
+    if (!debouncedUrl.trim()) return;
+    if (debouncedUrl.includes('figma.com') || debouncedUrl.length > 20) {
+      handleValidate(true);
+    }
+  }, [debouncedUrl, handleValidate]);
 
   const handleCreate = async () => {
     const finalType = customType.trim() || projectType;

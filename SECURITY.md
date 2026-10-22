@@ -55,9 +55,39 @@ The following are in scope:
 
 The following are out of scope:
 
-- Third-party services (Vercel, Neon, Figma API)
+- Third-party services (Vercel, Neon, Figma API, Cloudinary)
 - Social engineering attacks
 - Denial of service attacks
+
+---
+
+## Technical Security Architecture & Threat Mitigations
+
+The rebuild of BrethrenHQ in `./brethrenhq-next/` implements multiple layers of defense-in-depth:
+
+### 1. SSRF Protection (`src/server/safe-fetch.ts`)
+- **DNS IP Pinning:** Resolves target domain to IP addresses before sending HTTP requests, pinning the socket directly to the validated IP to eliminate DNS rebinding (TOCTOU) attacks.
+- **Strict CIDR Blocking:** Denies all loopback (`127.0.0.0/8`, `::1`), private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local / cloud metadata (`169.254.0.0/16`, `fe80::/10`), carrier-grade NAT (`100.64.0.0/10`), and unique local IPv6 (`fc00::/7`).
+- **Evasion Defense:** Blocks octal, hexadecimal, single-integer, and 0.0.0.0 notations.
+- **Resource Limits:** Caps response bodies to 2MB, limits redirects to 3, and sets strict socket timeouts.
+
+### 2. Token AEAD Encryption (`src/server/encryption.ts`)
+- **AES-256-GCM:** External OAuth credentials (e.g. Figma access and refresh tokens) are encrypted at rest using AES-256-GCM authenticated encryption.
+- **Versioned Header:** Ciphertext is serialized as `enc:v1:<iv>:<tag>:<ciphertext>` to support zero-downtime key rotation.
+- **Key Separation:** Encryption keys are derived using SHA-256 from a dedicated `ENCRYPTION_KEY` distinct from web session signing keys.
+
+### 3. Session & Access Control
+- **Database-Backed Sessions:** Managed by Better Auth using `HttpOnly`, `Secure`, `SameSite=Lax` cookies. **Zero JWTs or tokens are stored in browser localStorage or sessionStorage.**
+- **Invite Whitelist Enforcement:** Case-insensitive email validation against `authorized_email` is executed in authentication hooks. Unauthorized signups are halted before user creation.
+- **Multi-Device Revocation:** Member settings provide instant revocation of all active sessions across devices.
+
+### 4. Centralized Privacy Boundary (`src/server/privacy.ts`)
+- All database records returning profile or project data must pass through `toPublicProfile()` or `toPublicProject()`.
+- Private projects, drafts, WhatsApp numbers, and unshared contact handles never leave the server for unauthenticated or non-owner viewers.
+
+### 5. Elimination of Open HTML Iframe Proxy
+- The legacy open HTML proxy that stripped security headers has been permanently removed.
+- Third-party project links are tested for `X-Frame-Options` and CSP `frame-ancestors` before rendering sandboxed iframes, falling back to verified screenshots.
 
 ## Safe Harbor
 

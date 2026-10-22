@@ -210,8 +210,13 @@ export const copy = {
   },
   footer: {
     builtForBrothers: 'BrethrenHQ is a private collective archive.',
-    privacy: 'Privacy policy',
-    terms: 'Terms of service',
+    privacy: 'Privacy',
+    terms: 'Terms',
+    rules: 'Rules',
+    copyright: 'Copyright',
+    cookies: 'Cookies & storage',
+    accessibility: 'Accessibility',
+    security: 'Security',
     allRightsReserved: 'All member rights reserved.',
   },
 } as const;

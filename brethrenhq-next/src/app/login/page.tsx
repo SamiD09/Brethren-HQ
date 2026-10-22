@@ -178,9 +178,25 @@ function LoginForm() {
             </Button>
           </form>
 
-          <p className="text-xs text-center text-[var(--muted)] leading-relaxed pt-2">
-            {copy.auth.notWhitelistedNotice}
-          </p>
+          <div className="space-y-2.5 pt-2 text-center text-xs text-[var(--muted)] leading-relaxed border-t border-[var(--line)]/60">
+            <p>
+              By continuing you agree to the{' '}
+              <Link href="/terms" className="text-[var(--ink)] underline hover:text-[var(--ember)]">
+                Terms of Use
+              </Link>{' '}
+              and{' '}
+              <Link href="/privacy" className="text-[var(--ink)] underline hover:text-[var(--ember)]">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+            <p className="font-mono text-[11px] text-[var(--muted)]">
+              Signing in keeps you signed in on this device for 7 days.
+            </p>
+            <p className="text-[11px] text-[var(--muted)]">
+              {copy.auth.notWhitelistedNotice}
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { GitBranch, Link2Off, RefreshCw, AlertCircle, Globe, FolderGit2, Loader2 } from 'lucide-react';
 import api from '../../services/api';
@@ -13,7 +13,20 @@ export default function GitHubTab() {
   const [githubProjects, setGithubProjects] = useState([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
 
-  const fetchStatus = async () => {
+  const fetchGithubProjects = useCallback(async () => {
+    setLoadingProjects(true);
+    try {
+      const res = await api.get('/projects/my_projects/');
+      const allProjects = res.data.results || res.data || [];
+      setGithubProjects(allProjects.filter(p => p.source === 'github'));
+    } catch {
+      // Ignore project fetch failure
+    } finally {
+      setLoadingProjects(false);
+    }
+  }, []);
+
+  const fetchStatus = useCallback(async () => {
     try {
       const res = await api.get('/github/status/');
       setStatus(res.data);
@@ -28,29 +41,19 @@ export default function GitHubTab() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const fetchGithubProjects = async () => {
-    setLoadingProjects(true);
-    try {
-      const res = await api.get('/projects/my_projects/');
-      const allProjects = res.data.results || res.data || [];
-      setGithubProjects(allProjects.filter(p => p.source === 'github'));
-    } catch (err) {
-    } finally {
-      setLoadingProjects(false);
-    }
-  };
+  }, [fetchGithubProjects]);
 
   useEffect(() => {
     fetchStatus();
-  }, []);
+  }, [fetchStatus]);
 
   const handleConnect = async () => {
     try {
       const res = await api.post('/github/connect/', { next: `${window.location.origin}/brothers` });
       window.location.href = res.data.url;
-    } catch (err) {}
+    } catch {
+      // Ignore connect failure
+    }
   };
 
   const confirmDisconnect = async () => {
@@ -59,7 +62,7 @@ export default function GitHubTab() {
       setStatus({ connected: false });
       setGithubProjects([]);
       setShowDisconnectConfirm(false);
-    } catch (err) {
+    } catch {
       setShowDisconnectConfirm(false);
     }
   };

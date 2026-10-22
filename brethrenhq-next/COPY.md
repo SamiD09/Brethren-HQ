@@ -78,3 +78,24 @@ This document tracks the complete transition from the old AI-generated / startup
 | **Privacy Toggle Note** | `Toggle to hide or show your contact info from strangers.` | `Choose which contact information is visible to visitors who view your public profile.` | Clear, professional privacy description. |
 | **Logout All Devices** | `Logout All Sessions` (Alert: "Logged out") | `Sign out of all devices` | Plain language, accompanied by real server-side session invalidation. |
 | **Delete Account Alert**| `Account deletion is not yet available. Please contact an admin.` | `Permanently deletes your profile, projects, stored credentials, and uploads. This cannot be undone.` | True self-service account deletion. |
+| **Download Data Action** | N/A | `Download my data (JSON)` | Self-service GDPR Art. 20 machine-readable data portability. |
+
+---
+
+## 7. Legal, Compliance & Member Rights Strings
+
+| Location / Page | String Identifier / Copy | Purpose & Rationale |
+| :--- | :--- | :--- |
+| **Login Session Duration** | `Signing in keeps you signed in on this device for 7 days.` | Plain statement of session duration under ePrivacy guidelines. |
+| **Login Terms Notice** | `By continuing you agree to the Terms of Use and Privacy Policy.` | Plain-spoken notice on sign-in establishing agreement. |
+| **Click-to-Load Notice** | `This loads a page from another site, which may set its own cookies.` | Privacy disclosure before mounting external frames. |
+| **Click-to-Load Button** | `Load preview` / `Open in new tab` | User-initiated consent mechanism for third-party embeds. |
+| **In-App Report Link** | `Report` / `Report content` | Member moderation and DMCA notice gateway on projects and profiles. |
+| **Terms Re-accept Modal** | `Updated Terms of Use & Privacy Policy (Version 2.0)` | Mandatory re-acceptance gate for active members when terms update. |
+| **Privacy Policy (`/privacy`)**| Named processors (Vercel, Neon, Cloudinary, Microlink), retention periods, AES-256-GCM token storage, member rights. | Comprehensive, truthful, plain-spoken privacy policy. |
+| **Terms of Use (`/terms`)** | 100% member content ownership, limited license, acceptable use link, plain-language liability disclaimer. | Plain agreement establishing member rights and obligations. |
+| **Community Guidelines (`/rules`)** | Prohibited conduct (harassment, malware, copyright infringement, scraping), reporting, violation procedure. | Workshop standards maintaining trust and mutual respect. |
+| **Copyright Policy (`/copyright`)** | DMCA notice requirements, designated agent email, counter-notice procedure. | Intellectual property protection and takedown compliance. |
+| **Accessibility Statement (`/accessibility`)** | WCAG 2.2 AA target, contrast standards, focus states, motion respect, known gaps. | Inclusive design commitment and feedback channel. |
+| **Cookies Policy (`/cookies`)** | Itemized table of cookies and local storage keys, durations, legal exemptions. | Complete transparency explaining why no consent banner is needed. |
+| **Security Disclosure (`/security`)** | Safe harbor commitment, in-scope/out-of-scope targets, implemented technical defenses. | Responsible vulnerability reporting framework. |

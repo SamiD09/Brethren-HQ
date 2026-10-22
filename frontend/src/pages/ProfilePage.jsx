@@ -29,6 +29,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('projects');
+  const [copied, setCopied] = useState(false);
 
   const isOwner = user && profile && user.username === profile.user.username;
 
@@ -63,8 +64,8 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center text-slate-400">
-        Loading profile...
+      <div className="min-h-[70vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -78,14 +79,7 @@ export default function ProfilePage() {
             <h2 className="text-2xl font-bold text-white">Profile Not Found</h2>
           </div>
           <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-6 rounded-xl">
-            <p className="mb-4">{error}</p>
-            <div className="text-sm text-red-300">
-              <p className="mb-2">Debugging info:</p>
-              <ul className="list-disc list-inside space-y-1">
-                <li>Username/Slug requested: <span className="text-red-400 font-mono">{username}</span></li>
-                <li>Check that this user has a profile created</li>
-              </ul>
-            </div>
+            <p>{error}</p>
           </div>
         </div>
       </div>
@@ -102,6 +96,25 @@ export default function ProfilePage() {
 
   const displayName = profile.display_name || profile.user.first_name || profile.user.username;
 
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${displayName} (@${profile.user.username})`, url });
+      } catch {
+        // Ignore share cancellation/failure
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Ignore clipboard failure
+      }
+    }
+  };
+
   return (
     <div className="py-24 md:py-32 max-w-6xl mx-auto px-6 sm:px-8 lg:px-16">
       {/* Profile Header */}
@@ -110,26 +123,12 @@ export default function ProfilePage() {
 
         {/* Share button */}
         <button
-          onClick={() => {
-            const url = window.location.href;
-            if (navigator.share) {
-              navigator.share({ title: `${displayName} (@${profile.user.username})`, url }).catch(() => {});
-            } else {
-              navigator.clipboard.writeText(url).then(() => {
-                const btn = document.activeElement;
-                if (btn) {
-                  const orig = btn.textContent;
-                  btn.textContent = 'Copied!';
-                  setTimeout(() => { btn.textContent = orig; }, 2000);
-                }
-              }).catch(() => {});
-            }
-          }}
+          onClick={handleShare}
           className="absolute top-5 right-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-800/60 border border-white/5 text-slate-400 hover:text-brand-400 hover:border-brand-500/30 hover:bg-brand-500/10 transition-all text-xs"
           title="Share profile"
         >
           <Share2 className="w-3.5 h-3.5" />
-          Share
+          {copied ? 'Copied!' : 'Share'}
         </button>
 
         <div className="flex flex-col md:flex-row items-center md:items-start gap-8 relative z-10">

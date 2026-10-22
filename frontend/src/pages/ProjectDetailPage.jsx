@@ -140,7 +140,6 @@ export default function ProjectDetailPage() {
 
   const SourceIcon = SOURCE_ICONS[project.source] || Globe;
   const projectType = project.project_type;
-  const isCustomType = projectType && !['web', 'mobile', 'api', 'cli', 'design', 'docs', 'other', 'github', 'figma'].includes(projectType);
 
   const demoDomain = (() => {
     try {

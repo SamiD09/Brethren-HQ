@@ -44,10 +44,11 @@ api.interceptors.response.use(
 
       if (refreshPromise) {
         try {
-          await refreshPromise;
+          const newAccessToken = await refreshPromise;
+          originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
           return api(originalRequest);
-        } catch {
-          return Promise.reject(error);
+        } catch (refreshErr) {
+          return Promise.reject(refreshErr);
         }
       }
 
@@ -70,9 +71,7 @@ api.interceptors.response.use(
           }
 
           api.defaults.headers['Authorization'] = `Bearer ${response.data.access}`;
-          originalRequest.headers['Authorization'] = `Bearer ${response.data.access}`;
-
-          return api(originalRequest);
+          return response.data.access;
         } catch (refreshError) {
           localStorage.removeItem('access_token');
           localStorage.removeItem('refresh_token');
@@ -83,10 +82,11 @@ api.interceptors.response.use(
       })();
 
       try {
-        const result = await refreshPromise;
-        return result;
-      } catch {
-        return Promise.reject(error);
+        const newAccessToken = await refreshPromise;
+        originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
+        return api(originalRequest);
+      } catch (refreshErr) {
+        return Promise.reject(refreshErr);
       } finally {
         refreshPromise = null;
       }

@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'allauth',
     'allauth.account',
     'allauth.socialaccount',
@@ -109,21 +110,34 @@ if not DATABASE_URL:
     if pg_user and pg_pass and pg_host and pg_db:
         DATABASE_URL = f'postgresql://{pg_user}:{pg_pass}@{pg_host}/{pg_db}?sslmode=require'
 
+use_sqlite = False
 if not DATABASE_URL:
-    raise ImproperlyConfigured(
-        'DATABASE_URL environment variable is required. '
-        'Set it in backend/.env for local development '
-        'or in your hosting provider for production.'
-    )
+    use_sqlite = True
+else:
+    try:
+        import psycopg2
+    except ImportError:
+        try:
+            import psycopg
+        except ImportError:
+            use_sqlite = True
 
-import dj_database_url
-DATABASES = {
-    'default': dj_database_url.config(
-        default=DATABASE_URL,
-        conn_max_age=600,
-        ssl_require=True,
-    )
-}
+if use_sqlite:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    import dj_database_url
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=True,
+        )
+    }
 
 # === PASSWORD VALIDATION ===
 AUTH_PASSWORD_VALIDATORS = [

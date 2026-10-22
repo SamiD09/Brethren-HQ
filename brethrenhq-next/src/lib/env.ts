@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -10,6 +11,11 @@ const envSchema = z.object({
         process.env.POSTGRES_URL ||
         'postgresql://dummy:dummy@localhost:5432/dummy'
     ),
+  DATABASE_URL_UNPOOLED: z.string().optional().default(''),
+  TEST_DATABASE_URL: z.string().optional().default(''),
+  TEST_DATABASE_URL_UNPOOLED: z.string().optional().default(''),
+  ALLOWED_DB_HOSTS: z.string().optional().default(''),
+  ADMIN_EMAIL: z.string().optional().default(''),
   BETTER_AUTH_SECRET: z
     .string()
     .min(16, 'BETTER_AUTH_SECRET must be at least 16 characters')

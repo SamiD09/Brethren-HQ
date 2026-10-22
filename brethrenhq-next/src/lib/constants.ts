@@ -1,3 +1,7 @@
+export const CURRENT_TERMS_VERSION = '2.0';
+export const TERMS_LAST_UPDATED = 'October 2026';
+export const PRIVACY_LAST_UPDATED = 'October 2026';
+
 export const PROJECT_TYPES = [
   { value: 'web', label: 'Web application' },
   { value: 'mobile', label: 'Mobile application' },

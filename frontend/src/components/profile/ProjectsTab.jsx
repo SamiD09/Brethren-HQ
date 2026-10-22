@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Plus, X } from 'lucide-react';
 import api from '../../services/api';
 import { TYPE_OPTIONS } from '../../utils/badges';
@@ -22,6 +22,7 @@ function ProjectSkeleton() {
 export default function ProjectsTab({ profileUsername, isOwner }) {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sourceFilter, setSourceFilter] = useState('all');
@@ -30,19 +31,21 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
   const [editingProject, setEditingProject] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
+      setError('');
       const res = await api.get(`/projects/by_username/?username=${profileUsername}`);
       setProjects(res.data.results || res.data);
-    } catch (err) {
+    } catch {
+      setError('Failed to load projects. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [profileUsername]);
 
   useEffect(() => {
     fetchProjects();
-  }, [profileUsername]);
+  }, [fetchProjects]);
 
   const filteredProjects = (Array.isArray(projects) ? projects : [])
     .filter((p) => {
@@ -80,8 +83,9 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
       await api.delete(`/projects/${deleteTarget.id}/`);
       setDeleteTarget(null);
       fetchProjects();
-    } catch (err) {
+    } catch {
       setDeleteTarget(null);
+      setError('Failed to delete project. Please try again.');
     }
   };
 
@@ -95,6 +99,11 @@ export default function ProjectsTab({ profileUsername, isOwner }) {
 
   return (
     <div>
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-4 rounded-xl mb-6">
+          {error}
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         {isOwner && (

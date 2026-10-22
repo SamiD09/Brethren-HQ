@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect } from 'react';
 import api from '../services/api';
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
@@ -110,21 +111,17 @@ export const AuthProvider = ({ children }) => {
     };
 
     const handleOAuthCallback = async () => {
+        const res = await api.get('/auth/user/');
+        setUser(res.data);
+
         try {
-            const res = await api.get('/auth/user/');
-            setUser(res.data);
-
-            try {
-                const profileRes = await api.get('/profiles/me/');
-                setProfile(profileRes.data);
-            } catch {
-                setProfile(null);
-            }
-
-            return res.data;
-        } catch (error) {
-            throw error;
+            const profileRes = await api.get('/profiles/me/');
+            setProfile(profileRes.data);
+        } catch {
+            setProfile(null);
         }
+
+        return res.data;
     };
 
     return (
