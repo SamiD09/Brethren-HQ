@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getProjectById } from '@/server/db/queries';
+import { getDefaultOgResponse } from '@/app/api/og/default/route';
 
 export const runtime = 'nodejs';
 
@@ -10,8 +11,9 @@ export async function GET(
   const { id } = await params;
   const projectData = await getProjectById(id);
 
-  if (!projectData || !projectData.isPublic) {
-    return new Response('Project not found', { status: 404 });
+  // Return fallback generic card for private or non-indexable projects
+  if (!projectData || !projectData.isPublic || !projectData.searchIndexable) {
+    return getDefaultOgResponse();
   }
 
   const technologies = (projectData.technologies || []).slice(0, 5);

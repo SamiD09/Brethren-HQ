@@ -74,6 +74,7 @@ export async function updateProfileAction(
         contactEmailPublic: data.contactEmailPublic,
         isPublic: data.isPublic,
         showProjects: data.showProjects,
+        searchIndexable: data.searchIndexable,
         theme: data.theme,
         updatedAt: new Date(),
       })

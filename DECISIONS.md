@@ -209,6 +209,31 @@ This log records all key architectural choices, deliberate omissions, schema tra
 - **Decision:** Implement `deleteAccountAction` executing a cascading transaction across `profile`, `project`, `figma_connection`, `figma_file`, `session`, `account`, and `user`. Anonymize historical records in `audit_log` by setting `actorId = null` rather than deleting audit rows.
 - **Rationale:** Complies with GDPR Article 17 (Right to Erasure) while satisfying legitimate interests under GDPR Article 6(1)(f) to retain tamper-evident, non-identifiable security audit records to defend against fraud and abuse.
 
+---
+
+## 13. Phase 13 Decisions: Technical SEO, Privacy-First Indexing & Crawl Policies
+
+### 13.1 Privacy-First Search Engine Indexing Policy
+- **Decision:** Static collective pages (`/`, `/brothers`, `/projects`, `/privacy`, `/terms`, `/rules`, `/copyright`, `/cookies`, `/accessibility`, `/security`) are indexable by default. Individual member profiles and projects are **NEVER** indexable by default; they are indexable **ONLY** if the resource is public (`is_public = true`) **AND** the member has explicitly opted into search engine indexing via `search_indexable = true`.
+- **Rationale:** BrethrenHQ is an invite-only private collective. While members can showcase work within the collective directory, public discoverability on external search engines (Google, Bing) must remain an intentional, opt-in choice.
+- **Enforcement:** Non-indexable profiles and projects emit `robots: { index: false, follow: false }`, are strictly excluded from `sitemap.xml`, and are excluded from public JSON-LD search listings.
+
+### 13.2 Protection Against AI Training Crawlers
+- **Decision:** Explicitly disallow autonomous AI scrapers and training crawlers (`GPTBot`, `ChatGPT-User`, `ClaudeBot`, `anthropic-ai`, `PerplexityBot`, `Bytespider`, `CCBot`, `Google-Extended`, `Diffbot`) across all routes (`disallow: /`) in `robots.txt`.
+- **Rationale:** Member creative work, private repositories, and design prototypes belong exclusively to their respective craftsmen and the collective. They are not open training data. Search engine bots (Googlebot, Bingbot) are permitted on public collective pages for human discovery, but commercial AI ingestion is restricted without affirmative consent.
+
+### 13.3 Filter and Search Traps Prevention
+- **Decision:** Directory query parameters and filters (e.g. `/brothers?q=term` or `/projects?type=web&q=api`) canonicalize strictly to their base URLs (`/brothers` and `/projects`) and emit `robots: { index: false, follow: true }`.
+- **Rationale:** Prevents search engines from wasting crawl budget on millions of parameter permutations, eliminates duplicate content flags in Google Search Console, and allows crawlers to follow pagination links without indexing filtered facets.
+
+### 13.4 Social Share & Open Graph Fallback Protection
+- **Decision:** If a profile or project is non-public or has not opted into search indexing, `/api/og/profile/[username]` and `/api/og/project/[id]` return the default, unrevealing collective brand card instead of rendering private details.
+- **Rationale:** Guarantees that when links to private or non-opted-in pages are shared in chat apps (Slack, Discord, WhatsApp, Twitter), external metadata fetchers receive a clean 200 OK preview without exposing member names, bios, project titles, or screenshots.
+
+### 13.5 Legacy Route Equity Preservation via 301/308 Permanent Redirects
+- **Decision:** Configure permanent redirects in `next.config.ts` mapping legacy Django DRF (`/api/profiles`, `/api/projects`, `/accounts/*`) and legacy React router URLs (`/members`, `/directory`, `/showcase`, `/feed`, `/home`) to their modern App Router destinations, while preserving query strings.
+- **Rationale:** Retains search engine link equity and inbound external backlinks accumulated by the collective prior to the Next.js migration.
+
 
 
 

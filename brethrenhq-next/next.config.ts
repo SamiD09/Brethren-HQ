@@ -59,6 +59,75 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: '/api/profiles',
+        destination: '/brothers',
+        permanent: true,
+      },
+      {
+        source: '/api/profiles/:slug',
+        destination: '/profile/:slug',
+        permanent: true,
+      },
+      {
+        source: '/api/projects',
+        destination: '/projects',
+        permanent: true,
+      },
+      {
+        source: '/api/projects/:id',
+        destination: '/project/:id',
+        permanent: true,
+      },
+      {
+        source: '/accounts/:path*',
+        destination: '/login',
+        permanent: true,
+      },
+      {
+        source: '/oauth/callback',
+        destination: '/login',
+        permanent: true,
+      },
+      {
+        source: '/api/auth/login',
+        destination: '/login',
+        permanent: true,
+      },
+      {
+        source: '/members',
+        destination: '/brothers',
+        permanent: true,
+      },
+      {
+        source: '/members/:slug',
+        destination: '/profile/:slug',
+        permanent: true,
+      },
+      {
+        source: '/directory',
+        destination: '/brothers',
+        permanent: true,
+      },
+      {
+        source: '/showcase',
+        destination: '/projects',
+        permanent: true,
+      },
+      {
+        source: '/feed',
+        destination: '/projects',
+        permanent: true,
+      },
+      {
+        source: '/home',
+        destination: '/',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

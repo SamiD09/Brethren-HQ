@@ -7,6 +7,8 @@ import { Footer } from '@/components/shared/footer';
 import { TermsReacceptGate } from '@/components/auth/terms-reaccept-modal';
 import { copy } from '@/lib/copy';
 
+import { SITE_NAME, SITE_URL } from '@/lib/constants';
+
 const newsreader = Newsreader({
   subsets: ['latin'],
   variable: '--font-serif',
@@ -30,16 +32,42 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: {
-    template: '%s | BrethrenHQ',
-    default: 'BrethrenHQ — Private Workshop & Directory',
-  },
+  metadataBase: new URL(SITE_URL),
+  title: 'BrethrenHQ — Private Workshop & Directory',
   description: copy.brand.tagline,
+  alternates: {
+    canonical: SITE_URL,
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: 'BrethrenHQ — Private Workshop & Directory',
+    description: copy.brand.tagline,
+    images: [
+      {
+        url: '/api/og/default',
+        width: 1200,
+        height: 630,
+        alt: 'BrethrenHQ Collective',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'BrethrenHQ — Private Workshop & Directory',
+    description: copy.brand.tagline,
+    images: ['/api/og/default'],
+  },
   icons: {
     icon: '/favicon.svg',
     apple: '/apple-touch-icon.svg',
   },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://brethrenhq.xyz'),
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({

@@ -1,0 +1,13 @@
+/* TEAM */
+Collective: BrethrenHQ
+Location: Distributed (Global)
+Web: https://brethrenhq.xyz
+Role: A private collective of developers and designers.
+
+/* SITE */
+Standards: HTML5, CSS3, TypeScript strict mode
+Components: Next.js App Router, Tailwind CSS, shadcn/ui
+Typography: Newsreader, Instrument Sans, JetBrains Mono
+Database: PostgreSQL on Neon via Drizzle ORM
+Hosting: Vercel
+Philosophy: Built with craft, quiet confidence, and genuine care. No hype, no tracking, privacy by default.

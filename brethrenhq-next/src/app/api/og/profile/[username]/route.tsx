@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getProfileBySlug } from '@/server/db/queries';
+import { getDefaultOgResponse } from '@/app/api/og/default/route';
 
 export const runtime = 'nodejs';
 
@@ -10,8 +11,9 @@ export async function GET(
   const { username } = await params;
   const data = await getProfileBySlug(username);
 
-  if (!data || !data.profile.isPublic) {
-    return new Response('Profile not found', { status: 404 });
+  // Return fallback generic card for private or non-indexable profiles
+  if (!data || !data.profile.isPublic || !data.profile.searchIndexable) {
+    return getDefaultOgResponse();
   }
 
   const { profile, projects } = data;
@@ -64,7 +66,7 @@ export async function GET(
             }}
           >
             {profile.roleTitle || 'Member'}
-            {profile.location ? ` &bull; ${profile.location}` : ''}
+            {profile.location ? ` • ${profile.location}` : ''}
           </div>
           {profile.bio ? (
             <div

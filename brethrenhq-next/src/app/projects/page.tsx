@@ -4,16 +4,15 @@ import { ProjectCard } from '@/components/shared/project-card';
 import { Button } from '@/components/ui/button';
 import { getPublicProjects } from '@/server/db/queries';
 import { copy } from '@/lib/copy';
-
-export const metadata: Metadata = {
-  title: 'Projects — Workshop Archive · BrethrenHQ',
-  description: copy.projects.description,
-  openGraph: {
-    title: 'Projects — Workshop Archive · BrethrenHQ',
-    description: copy.projects.description,
-    images: [{ url: '/api/og/default', width: 1200, height: 630 }],
-  },
-};
+import {
+  SITE_NAME,
+  SITE_URL,
+  formatTitle,
+  formatDescription,
+  getCanonicalUrl,
+  buildBreadcrumbsJsonLd,
+} from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 interface ProjectsPageProps {
   searchParams: Promise<{
@@ -22,6 +21,57 @@ interface ProjectsPageProps {
     tech?: string;
     page?: string;
   }>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: ProjectsPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const isFiltered = Boolean(
+    params.q ||
+      (params.type && params.type !== 'all') ||
+      params.tech ||
+      (params.page && params.page !== '1'),
+  );
+
+  let titleText = 'Projects Archive';
+  if (params.q) {
+    titleText = `Projects matching "${params.q}"`;
+  } else if (params.type && params.type !== 'all') {
+    titleText = `${params.type.toUpperCase()} Projects`;
+  } else if (params.tech) {
+    titleText = `${params.tech} Projects`;
+  }
+
+  const title = formatTitle(titleText);
+  const description = formatDescription(
+    copy.projects.description,
+    'Explore curated software, design systems, and digital tools created by BrethrenHQ members.',
+  );
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: getCanonicalUrl('/projects'),
+    },
+    robots: isFiltered
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/projects`,
+      siteName: SITE_NAME,
+      images: [{ url: '/api/og/default', width: 1200, height: 630, alt: 'Projects Catalogue' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/api/og/default'],
+    },
+  };
 }
 
 export default async function ProjectsPage({ searchParams }: ProjectsPageProps) {
@@ -47,8 +97,14 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     { label: 'Manual', value: 'manual' },
   ];
 
+  const breadcrumbs = buildBreadcrumbsJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Projects', url: '/projects' },
+  ]);
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      <JsonLd data={breadcrumbs} />
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line)] pb-6">
         <div className="space-y-1">
@@ -185,6 +241,6 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

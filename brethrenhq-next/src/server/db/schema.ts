@@ -123,6 +123,7 @@ export const profile = pgTable(
     // System & Privacy Preferences
     isPublic: boolean('is_public').notNull().default(true),
     showProjects: boolean('show_projects').notNull().default(true),
+    searchIndexable: boolean('search_indexable').notNull().default(false),
     theme: text('theme', { enum: ['light', 'dark', 'system'] })
       .notNull()
       .default('system'),
@@ -135,6 +136,7 @@ export const profile = pgTable(
     uniqueIndex('profile_slug_idx').on(table.slug),
     index('profile_user_id_idx').on(table.userId),
     index('profile_is_public_idx').on(table.isPublic),
+    index('profile_search_indexable_idx').on(table.searchIndexable),
   ],
 );
 
@@ -160,6 +162,7 @@ export const project = pgTable(
     ogImageUrl: text('og_image_url'),
     technologies: text('technologies').array().notNull().default([]),
     isPublic: boolean('is_public').notNull().default(true),
+    searchIndexable: boolean('search_indexable').notNull().default(false),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
     deletedAt: timestamp('deleted_at'),
@@ -167,6 +170,7 @@ export const project = pgTable(
   (table) => [
     index('project_owner_id_idx').on(table.ownerId),
     index('project_is_public_idx').on(table.isPublic),
+    index('project_search_indexable_idx').on(table.searchIndexable),
     index('project_created_at_idx').on(table.createdAt),
     index('project_type_idx').on(table.projectType),
   ],

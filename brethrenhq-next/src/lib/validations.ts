@@ -42,6 +42,7 @@ export const profileUpdateSchema = z.object({
   contactEmailPublic: z.boolean().default(true),
   isPublic: z.boolean().default(true),
   showProjects: z.boolean().default(true),
+  searchIndexable: z.boolean().default(false),
   theme: z.enum(['light', 'dark', 'system']).default('system'),
 });
 
@@ -73,6 +74,7 @@ export const projectSchema = z.object({
     .max(MAX_PROJECT_TECHNOLOGIES, `Cannot exceed ${MAX_PROJECT_TECHNOLOGIES} technologies`)
     .default([]),
   isPublic: z.boolean().default(true),
+  searchIndexable: z.boolean().default(false),
 });
 
 export type ProjectInput = z.infer<typeof projectSchema>;

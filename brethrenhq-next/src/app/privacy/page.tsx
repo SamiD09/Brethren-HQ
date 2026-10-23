@@ -1,15 +1,31 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CURRENT_TERMS_VERSION, PRIVACY_LAST_UPDATED } from '@/lib/constants';
+import { formatTitle, getCanonicalUrl, buildBreadcrumbsJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy · BrethrenHQ',
-  description: 'Plain-spoken privacy disclosures, data processing records, subprocessors, and member rights.',
+  title: formatTitle('Privacy Policy'),
+  description:
+    'Plain-spoken privacy disclosures, data processing records, subprocessors, and member rights.',
+  alternates: {
+    canonical: getCanonicalUrl('/privacy'),
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function PrivacyPage() {
+  const breadcrumbs = buildBreadcrumbsJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Privacy Policy', url: '/privacy' },
+  ]);
+
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+    <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+      <JsonLd data={breadcrumbs} />
       <header className="border-b border-[var(--line)] pb-6 space-y-2">
         <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--muted)]">
           <span>Legal & Privacy</span>
@@ -286,6 +302,6 @@ export default function PrivacyPage() {
           </p>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

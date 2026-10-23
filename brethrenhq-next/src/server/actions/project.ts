@@ -67,6 +67,7 @@ export async function createProjectAction(
       ogImageUrl: data.ogImageUrl || null,
       technologies: data.technologies,
       isPublic: data.isPublic,
+      searchIndexable: data.searchIndexable,
     });
 
     // Record audit log
@@ -168,6 +169,7 @@ export async function updateProjectAction(
         ogImageUrl: data.ogImageUrl || null,
         technologies: data.technologies,
         isPublic: data.isPublic,
+        searchIndexable: data.searchIndexable,
         updatedAt: new Date(),
       })
       .where(eq(project.id, projectId));

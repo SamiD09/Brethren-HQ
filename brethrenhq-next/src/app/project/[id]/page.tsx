@@ -9,8 +9,18 @@ import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
 import { ClickToLoadEmbed } from '@/components/shared/click-to-load-embed';
 import { ReportModal } from '@/components/shared/report-modal';
-import { getProjectById } from '@/server/db/queries';
+import { ProjectCard } from '@/components/shared/project-card';
+import { getProjectById, getMoreProjectsFromMember } from '@/server/db/queries';
 import { getViewer } from '@/server/authorization';
+import {
+  SITE_NAME,
+  formatTitle,
+  formatDescription,
+  getCanonicalUrl,
+  buildProjectJsonLd,
+  buildBreadcrumbsJsonLd,
+} from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 interface ProjectPageProps {
   params: Promise<{ id: string }>;
@@ -22,25 +32,49 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
 
   if (!project || !project.isPublic) {
     return {
-      title: 'Project Not Found · BrethrenHQ',
+      title: 'Project Not Found | BrethrenHQ',
+      robots: { index: false, follow: false },
     };
   }
 
   const authorName = project.ownerProfile?.displayName || project.owner.name || 'Member';
+  const isIndexable = Boolean(project.searchIndexable);
+  const title = formatTitle(`${project.title} by ${authorName}`);
+  const description = formatDescription(
+    project.description,
+    `${project.title} — a project created by ${authorName} in the BrethrenHQ collective.`,
+  );
+  const canonicalUrl = getCanonicalUrl(`/project/${id}`);
+  const ogImageUrl = isIndexable ? `/api/og/project/${id}` : '/api/og/default';
 
   return {
-    title: `${project.title} — by ${authorName} · BrethrenHQ`,
-    description: project.description || `A project authored by ${authorName} on BrethrenHQ.`,
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: isIndexable
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
     openGraph: {
-      title: `${project.title} — by ${authorName}`,
-      description: project.description || `A project authored by ${authorName} on BrethrenHQ.`,
-      images: [{ url: `/api/og/project/${id}`, width: 1200, height: 630 }],
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: SITE_NAME,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: project.title,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${project.title} — by ${authorName}`,
-      description: project.description || `A project authored by ${authorName} on BrethrenHQ.`,
-      images: [`/api/og/project/${id}`],
+      title,
+      description,
+      images: [ogImageUrl],
     },
   };
 }
@@ -59,6 +93,20 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   const authorName = project.ownerProfile?.displayName || project.owner.name || 'Member';
   const authorSlug = project.ownerProfile?.slug;
 
+  const moreProjects = await getMoreProjectsFromMember(project.owner.id, project.id, 3, viewer);
+
+  const jsonLdData: object[] = [];
+  if (project.isPublic && project.searchIndexable) {
+    jsonLdData.push(
+      buildBreadcrumbsJsonLd([
+        { name: 'Home', url: '/' },
+        { name: 'Projects', url: '/projects' },
+        { name: project.title, url: `/project/${id}` },
+      ]),
+      buildProjectJsonLd(project, project.ownerProfile),
+    );
+  }
+
   const typeBadgeVariant: Record<string, 'default' | 'ember' | 'moss' | 'muted'> = {
     github: 'default',
     figma: 'ember',
@@ -66,7 +114,8 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <main className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+      {jsonLdData.length > 0 && <JsonLd data={jsonLdData} />}
       {/* Back Navigation & Owner Controls */}
       <div className="flex items-center justify-between gap-4">
         <Link
@@ -298,6 +347,30 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           </Link>
         </section>
       )}
-    </div>
+
+      {/* More from this member (Internal Linking) */}
+      {moreProjects.length > 0 && (
+        <section className="space-y-4 pt-4 border-t border-[var(--line)]">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-xl font-semibold text-[var(--ink)]">
+              More from {authorName}
+            </h2>
+            {authorSlug && (
+              <Link
+                href={`/profile/${authorSlug}`}
+                className="font-mono text-xs text-[var(--ember)] hover:underline"
+              >
+                All works &rarr;
+              </Link>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {moreProjects.map((p) => (
+              <ProjectCard key={p.id} project={p} showAuthor={false} />
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
   );
 }

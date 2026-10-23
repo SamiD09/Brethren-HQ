@@ -1,15 +1,31 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CURRENT_TERMS_VERSION, TERMS_LAST_UPDATED } from '@/lib/constants';
+import { formatTitle, getCanonicalUrl, buildBreadcrumbsJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 export const metadata: Metadata = {
-  title: 'Responsible Security Disclosure · BrethrenHQ',
-  description: 'Security practices, safe harbor commitment, and vulnerability disclosure guidelines.',
+  title: formatTitle('Security & Responsible Disclosure'),
+  description:
+    'Security practices, safe harbor commitment, and vulnerability disclosure guidelines for BrethrenHQ.',
+  alternates: {
+    canonical: getCanonicalUrl('/security'),
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function SecurityPage() {
+  const breadcrumbs = buildBreadcrumbsJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Security Policy', url: '/security' },
+  ]);
+
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+    <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+      <JsonLd data={breadcrumbs} />
       <header className="border-b border-[var(--line)] pb-6 space-y-2">
         <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--muted)]">
           <span>Security & Disclosure</span>
@@ -121,6 +137,6 @@ export default function SecurityPage() {
           </p>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

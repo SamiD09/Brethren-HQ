@@ -2,10 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { copy } from '@/lib/copy';
+import { formatTitle } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Access Restricted · BrethrenHQ',
-  description: 'Invite-only access check.',
+  title: formatTitle('Access Restricted'),
+  description: 'Invite-only collective access verification for BrethrenHQ.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 interface AccessDeniedPageProps {

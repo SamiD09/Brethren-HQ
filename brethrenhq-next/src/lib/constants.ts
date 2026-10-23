@@ -1,3 +1,7 @@
+export const SITE_NAME = 'BrethrenHQ';
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') || 'https://brethrenhq.xyz';
+
 export const CURRENT_TERMS_VERSION = '2.0';
 export const TERMS_LAST_UPDATED = 'October 2026';
 export const PRIVACY_LAST_UPDATED = 'October 2026';

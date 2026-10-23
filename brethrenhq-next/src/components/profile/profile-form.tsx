@@ -49,6 +49,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
 
   const [isPublic, setIsPublic] = React.useState(initialProfile.isPublic);
   const [showProjects, setShowProjects] = React.useState(initialProfile.showProjects);
+  const [searchIndexable, setSearchIndexable] = React.useState(initialProfile.searchIndexable || false);
 
   const handleAddSkill = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,6 +93,7 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
         contactEmailPublic,
         isPublic,
         showProjects,
+        searchIndexable,
         theme: (initialProfile.theme as 'light' | 'dark' | 'system') || 'system',
       });
 
@@ -384,6 +386,21 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
             />
             <span className="font-medium">Show projects section on your profile</span>
           </label>
+
+          <div className="pt-2 border-t border-[var(--line)]/50">
+            <label className="flex items-center gap-2 cursor-pointer font-sans text-sm text-[var(--ink)]">
+              <input
+                type="checkbox"
+                checked={searchIndexable}
+                onChange={(e) => setSearchIndexable(e.target.checked)}
+                className="rounded border-[var(--line)] text-[var(--ember)] focus:ring-[var(--ember)]"
+              />
+              <span className="font-medium">Allow search engines to index your profile</span>
+            </label>
+            <p className="font-sans text-xs text-[var(--muted)] pl-5 mt-1">
+              Default is off (privacy first). When disabled, search crawlers are instructed with &quot;noindex&quot; and your profile is excluded from sitemap.xml. Requires profile to be public.
+            </p>
+          </div>
         </div>
       </section>
 

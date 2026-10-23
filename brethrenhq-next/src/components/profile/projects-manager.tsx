@@ -39,6 +39,7 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
   const [technologiesText, setTechnologiesText] = React.useState('');
   const [ogImageUrl, setOgImageUrl] = React.useState('');
   const [isPublic, setIsPublic] = React.useState(true);
+  const [searchIndexable, setSearchIndexable] = React.useState(false);
 
   // Thumbnail upload ref
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -55,6 +56,7 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
     setTechnologiesText('');
     setOgImageUrl('');
     setIsPublic(true);
+    setSearchIndexable(false);
     setError(null);
     setFieldErrors({});
     setIsModalOpen(true);
@@ -71,6 +73,7 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
     setTechnologiesText((p.technologies || []).join(', '));
     setOgImageUrl(p.ogImageUrl || '');
     setIsPublic(p.isPublic);
+    setSearchIndexable(p.searchIndexable || false);
     setError(null);
     setFieldErrors({});
     setIsModalOpen(true);
@@ -140,6 +143,7 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
           ogImageUrl: ogImageUrl || undefined,
           technologies: techArray,
           isPublic,
+          searchIndexable,
         });
 
         if (!res.success) {
@@ -162,6 +166,7 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
                   ogImageUrl: ogImageUrl || null,
                   technologies: techArray,
                   isPublic,
+                  searchIndexable,
                 }
               : p,
           ),
@@ -177,6 +182,7 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
           ogImageUrl: ogImageUrl || undefined,
           technologies: techArray,
           isPublic,
+          searchIndexable,
         });
 
         if (!res.success) {
@@ -200,6 +206,7 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
             ogImageUrl: ogImageUrl || null,
             technologies: techArray,
             isPublic,
+            searchIndexable,
             createdAt: new Date(),
           };
           setProjects((prev) => [newEntry, ...prev]);
@@ -501,6 +508,21 @@ export function ProjectsManager({ initialProjects }: ProjectsManagerProps) {
             />
             <span className="font-medium">Publish to public directory immediately</span>
           </label>
+
+          <div className="space-y-1 pt-2 border-t border-[var(--line)]/50">
+            <label className="flex items-center gap-2 cursor-pointer font-sans text-xs text-[var(--ink)]">
+              <input
+                type="checkbox"
+                checked={searchIndexable}
+                onChange={(e) => setSearchIndexable(e.target.checked)}
+                className="rounded border-[var(--line)] text-[var(--ember)] focus:ring-[var(--ember)]"
+              />
+              <span className="font-medium">Allow search engines to index this project</span>
+            </label>
+            <p className="font-sans text-[11px] text-[var(--muted)] pl-5">
+              Default is off. Non-indexed projects are marked with &quot;noindex&quot; and excluded from sitemap.xml. Requires project to be public.
+            </p>
+          </div>
 
           {error && <p className="font-mono text-xs text-[var(--danger)]">{error}</p>}
 

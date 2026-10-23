@@ -251,6 +251,7 @@ export async function getBrothers(options: GetBrothersOptions = {}) {
  */
 export async function getProfileBySlug(slug: string, viewer?: Viewer | null) {
   try {
+    const normalizedSlug = slug.toLowerCase();
     const raw = await db
       .select({
         profile,
@@ -264,7 +265,7 @@ export async function getProfileBySlug(slug: string, viewer?: Viewer | null) {
       })
       .from(profile)
       .innerJoin(user, eq(profile.userId, user.id))
-      .where(and(eq(profile.slug, slug), isNull(profile.deletedAt)))
+      .where(and(eq(profile.slug, normalizedSlug), isNull(profile.deletedAt)))
       .limit(1);
 
     if (raw.length === 0) return null;
@@ -310,5 +311,60 @@ export async function getProfileBySlug(slug: string, viewer?: Viewer | null) {
   } catch (error) {
     console.error('getProfileBySlug error:', error);
     return null;
+  }
+}
+
+/**
+ * Fetches other public projects from the same member for internal linking.
+ */
+export async function getMoreProjectsFromMember(
+  ownerId: string,
+  excludeProjectId: string,
+  limit = 3,
+  viewer?: Viewer | null,
+) {
+  try {
+    const raw = await db
+      .select({
+        project,
+        owner: {
+          id: user.id,
+          name: user.name,
+          image: user.image,
+        },
+        ownerProfile: {
+          slug: profile.slug,
+          displayName: profile.displayName,
+          roleTitle: profile.roleTitle,
+        },
+      })
+      .from(project)
+      .innerJoin(user, eq(project.ownerId, user.id))
+      .leftJoin(profile, eq(user.id, profile.userId))
+      .where(
+        and(
+          eq(project.ownerId, ownerId),
+          eq(project.isPublic, true),
+          sql`${project.id} != ${excludeProjectId}`,
+          isNull(project.deletedAt),
+        ),
+      )
+      .orderBy(desc(project.createdAt))
+      .limit(limit);
+
+    return raw
+      .map((row) => {
+        const sanitized = toPublicProject(row.project, viewer);
+        if (!sanitized) return null;
+        return {
+          ...sanitized,
+          owner: row.owner,
+          ownerProfile: row.ownerProfile,
+        };
+      })
+      .filter((p): p is NonNullable<typeof p> => p !== null);
+  } catch (error) {
+    console.error('getMoreProjectsFromMember error:', error);
+    return [];
   }
 }

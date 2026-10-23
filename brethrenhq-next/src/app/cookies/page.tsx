@@ -1,14 +1,30 @@
 import type { Metadata } from 'next';
 import { CURRENT_TERMS_VERSION, PRIVACY_LAST_UPDATED } from '@/lib/constants';
+import { formatTitle, getCanonicalUrl, buildBreadcrumbsJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 export const metadata: Metadata = {
-  title: 'Cookies & Storage Policy · BrethrenHQ',
-  description: 'Complete inventory of cookies, local storage, purposes, lifetimes, and privacy exemptions.',
+  title: formatTitle('Cookies & Storage Policy'),
+  description:
+    'Complete inventory of cookies, local storage, purposes, lifetimes, and privacy exemptions on BrethrenHQ.',
+  alternates: {
+    canonical: getCanonicalUrl('/cookies'),
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function CookiesPage() {
+  const breadcrumbs = buildBreadcrumbsJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Cookies Policy', url: '/cookies' },
+  ]);
+
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+    <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+      <JsonLd data={breadcrumbs} />
       <header className="border-b border-[var(--line)] pb-6 space-y-2">
         <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--muted)]">
           <span>Storage & Tracking</span>
@@ -122,6 +138,6 @@ export default function CookiesPage() {
           </p>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

@@ -28,6 +28,7 @@ export interface RawProfile {
   contactEmailPublic: boolean;
   isPublic: boolean;
   showProjects: boolean;
+  searchIndexable?: boolean;
   theme?: string | null;
   createdAt?: Date | string | null;
   updatedAt?: Date | string | null;
@@ -52,6 +53,7 @@ export interface PublicProfile {
   contactEmail: string | null;
   isPublic: boolean;
   showProjects: boolean;
+  searchIndexable: boolean;
   createdAt?: Date | string | null;
   isOwner?: boolean;
 }
@@ -70,6 +72,7 @@ export interface RawProject {
   ogImageUrl?: string | null;
   technologies: string[];
   isPublic: boolean;
+  searchIndexable?: boolean;
   createdAt: Date | string;
   updatedAt?: Date | string | null;
   deletedAt?: Date | string | null;
@@ -89,6 +92,7 @@ export interface PublicProject {
   ogImageUrl: string | null;
   technologies: string[];
   isPublic: boolean;
+  searchIndexable: boolean;
   createdAt: Date | string;
   updatedAt?: Date | string | null;
 }
@@ -132,6 +136,7 @@ export function toPublicProfile(
       contactEmail: rawProfile.contactEmail || null,
       isPublic: rawProfile.isPublic,
       showProjects: rawProfile.showProjects,
+      searchIndexable: rawProfile.searchIndexable ?? false,
       createdAt: rawProfile.createdAt,
       isOwner: true,
     };
@@ -160,6 +165,7 @@ export function toPublicProfile(
     contactEmail: rawProfile.contactEmailPublic ? rawProfile.contactEmail || null : null,
     isPublic: true,
     showProjects: rawProfile.showProjects,
+    searchIndexable: rawProfile.searchIndexable ?? false,
     createdAt: rawProfile.createdAt,
     isOwner: false,
   };
@@ -199,6 +205,7 @@ export function toPublicProject(
       ogImageUrl: rawProject.ogImageUrl || null,
       technologies: rawProject.technologies || [],
       isPublic: rawProject.isPublic,
+      searchIndexable: rawProject.searchIndexable ?? false,
       createdAt: rawProject.createdAt,
       updatedAt: rawProject.updatedAt,
     };
@@ -222,6 +229,7 @@ export function toPublicProject(
     ogImageUrl: rawProject.ogImageUrl || null,
     technologies: rawProject.technologies || [],
     isPublic: true,
+    searchIndexable: rawProject.searchIndexable ?? false,
     createdAt: rawProject.createdAt,
     updatedAt: rawProject.updatedAt,
   };

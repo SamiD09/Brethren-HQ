@@ -190,6 +190,7 @@ export async function exportUserDataAction(): Promise<{
         ogImageUrl: project.ogImageUrl,
         technologies: project.technologies,
         isPublic: project.isPublic,
+        searchIndexable: project.searchIndexable,
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
       })

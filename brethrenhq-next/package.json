@@ -17,7 +17,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
     "auth:add-admin": "tsx scripts/authorize-admin.ts",
-    "migrate:django": "tsx scripts/migrate-from-django.ts"
+    "migrate:django": "tsx scripts/migrate-from-django.ts",
+    "seo:check": "tsx scripts/seo-check.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.0",
@@ -34,11 +35,12 @@
     "zod": "3.24.2"
   },
   "devDependencies": {
-    "@playwright/test": "1.50.1",
     "@eslint/eslintrc": "3.3.0",
+    "@playwright/test": "1.50.1",
     "@tailwindcss/postcss": "4.3.3",
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.2.0",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "22.13.9",
     "@types/react": "19.0.10",
     "@types/react-dom": "19.0.4",

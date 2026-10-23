@@ -4,19 +4,33 @@ import { Button } from '@/components/ui/button';
 import { ProjectCard } from '@/components/shared/project-card';
 import { getRecentProjects } from '@/server/db/queries';
 import { copy } from '@/lib/copy';
+import {
+  SITE_NAME,
+  SITE_URL,
+  formatDescription,
+  getCanonicalUrl,
+  buildWebsiteJsonLd,
+  buildOrganizationJsonLd,
+} from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 export const metadata: Metadata = {
-  title: 'BrethrenHQ — Workshop & Directory',
-  description: copy.home.heroSubheading,
+  title: 'BrethrenHQ — Private Workshop & Directory',
+  description: formatDescription(copy.home.heroSubheading, copy.brand.tagline),
+  alternates: {
+    canonical: getCanonicalUrl('/'),
+  },
   openGraph: {
-    title: 'BrethrenHQ — Workshop & Directory',
-    description: copy.home.heroSubheading,
-    images: [{ url: '/api/og/default', width: 1200, height: 630 }],
+    title: 'BrethrenHQ — Private Workshop & Directory',
+    description: formatDescription(copy.home.heroSubheading, copy.brand.tagline),
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    images: [{ url: '/api/og/default', width: 1200, height: 630, alt: 'BrethrenHQ Collective' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BrethrenHQ — Workshop & Directory',
-    description: copy.home.heroSubheading,
+    title: 'BrethrenHQ — Private Workshop & Directory',
+    description: formatDescription(copy.home.heroSubheading, copy.brand.tagline),
     images: ['/api/og/default'],
   },
 };
@@ -25,7 +39,8 @@ export default async function HomePage() {
   const recentProjects = await getRecentProjects(6);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16 sm:space-y-24">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16 sm:space-y-24">
+      <JsonLd data={[buildWebsiteJsonLd(), buildOrganizationJsonLd()]} />
       {/* Hero Section */}
       <section className="space-y-6 max-w-3xl">
         <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--muted)]">
@@ -126,6 +141,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export function getDefaultOgResponse() {
   return new ImageResponse(
     (
       <div
@@ -88,4 +88,8 @@ export async function GET() {
       height: 630,
     },
   );
+}
+
+export async function GET() {
+  return getDefaultOgResponse();
 }

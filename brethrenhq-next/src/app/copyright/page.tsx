@@ -1,14 +1,30 @@
 import type { Metadata } from 'next';
 import { CURRENT_TERMS_VERSION, TERMS_LAST_UPDATED } from '@/lib/constants';
+import { formatTitle, getCanonicalUrl, buildBreadcrumbsJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 export const metadata: Metadata = {
-  title: 'Copyright & Takedown Policy · BrethrenHQ',
-  description: 'Procedures for reporting copyright infringement, DMCA notices, and counter-notices.',
+  title: formatTitle('Copyright & Takedown Policy'),
+  description:
+    'Procedures for reporting copyright infringement, DMCA notices, and counter-notices on BrethrenHQ.',
+  alternates: {
+    canonical: getCanonicalUrl('/copyright'),
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function CopyrightPage() {
+  const breadcrumbs = buildBreadcrumbsJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Copyright Policy', url: '/copyright' },
+  ]);
+
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+    <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+      <JsonLd data={breadcrumbs} />
       <header className="border-b border-[var(--line)] pb-6 space-y-2">
         <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--muted)]">
           <span>Intellectual Property</span>
@@ -97,6 +113,6 @@ export default function CopyrightPage() {
           </p>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

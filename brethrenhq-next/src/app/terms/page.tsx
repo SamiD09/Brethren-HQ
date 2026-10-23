@@ -1,15 +1,31 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CURRENT_TERMS_VERSION, TERMS_LAST_UPDATED } from '@/lib/constants';
+import { formatTitle, getCanonicalUrl, buildBreadcrumbsJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 export const metadata: Metadata = {
-  title: 'Terms of Use · BrethrenHQ',
-  description: 'Member terms, content ownership, acceptable use, and workshop agreements.',
+  title: formatTitle('Terms of Use'),
+  description:
+    'Member terms, content ownership, acceptable use, and workshop agreements for BrethrenHQ.',
+  alternates: {
+    canonical: getCanonicalUrl('/terms'),
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function TermsPage() {
+  const breadcrumbs = buildBreadcrumbsJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Terms of Use', url: '/terms' },
+  ]);
+
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+    <main className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
+      <JsonLd data={breadcrumbs} />
       <header className="border-b border-[var(--line)] pb-6 space-y-2">
         <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--muted)]">
           <span>Legal & Guidelines</span>
@@ -179,6 +195,6 @@ export default function TermsPage() {
           </p>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

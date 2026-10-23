@@ -5,22 +5,59 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { Button } from '@/components/ui/button';
 import { getBrothers } from '@/server/db/queries';
 import { copy } from '@/lib/copy';
-
-export const metadata: Metadata = {
-  title: 'Brothers — Member Directory · BrethrenHQ',
-  description: copy.brothers.description,
-  openGraph: {
-    title: 'Brothers — Member Directory · BrethrenHQ',
-    description: copy.brothers.description,
-    images: [{ url: '/api/og/default', width: 1200, height: 630 }],
-  },
-};
+import {
+  SITE_NAME,
+  SITE_URL,
+  formatTitle,
+  formatDescription,
+  getCanonicalUrl,
+  buildBreadcrumbsJsonLd,
+} from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 interface BrothersPageProps {
   searchParams: Promise<{
     q?: string;
     page?: string;
   }>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: BrothersPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const isFiltered = Boolean(params.q || (params.page && params.page !== '1'));
+  const title = params.q
+    ? formatTitle(`Brothers matching "${params.q}"`)
+    : formatTitle('Brothers Directory');
+  const description = formatDescription(
+    copy.brothers.description,
+    'Directory of developers and designers in the BrethrenHQ collective.',
+  );
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: getCanonicalUrl('/brothers'),
+    },
+    robots: isFiltered
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/brothers`,
+      siteName: SITE_NAME,
+      images: [{ url: '/api/og/default', width: 1200, height: 630, alt: 'Brothers Directory' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/api/og/default'],
+    },
+  };
 }
 
 export default async function BrothersPage({ searchParams }: BrothersPageProps) {
@@ -35,8 +72,14 @@ export default async function BrothersPage({ searchParams }: BrothersPageProps) 
     pageSize,
   });
 
+  const breadcrumbs = buildBreadcrumbsJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Brothers', url: '/brothers' },
+  ]);
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      <JsonLd data={breadcrumbs} />
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line)] pb-6">
         <div className="space-y-1">
@@ -202,6 +245,6 @@ export default async function BrothersPage({ searchParams }: BrothersPageProps) 
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

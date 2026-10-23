@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Globe, MapPin, Plus, Settings } from 'lucide-react';
 import { GithubIcon, TwitterIcon, LinkedinIcon } from '@/components/shared/icons';
@@ -10,6 +10,15 @@ import { ReportModal } from '@/components/shared/report-modal';
 import { getProfileBySlug } from '@/server/db/queries';
 import { getViewer } from '@/server/authorization';
 import { copy } from '@/lib/copy';
+import {
+  SITE_NAME,
+  formatTitle,
+  formatDescription,
+  getCanonicalUrl,
+  buildProfileJsonLd,
+  buildBreadcrumbsJsonLd,
+} from '@/lib/seo';
+import { JsonLd } from '@/components/shared/json-ld';
 
 interface ProfilePageProps {
   params: Promise<{ username: string }>;
@@ -21,33 +30,60 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
 
   if (!data || !data.profile.isPublic) {
     return {
-      title: 'Profile Not Found · BrethrenHQ',
+      title: 'Profile Not Found | BrethrenHQ',
+      robots: { index: false, follow: false },
     };
   }
 
   const { profile } = data;
-  const title = `${profile.displayName} (${profile.roleTitle || 'Brother'}) · BrethrenHQ`;
-  const description = profile.bio || `${profile.displayName}'s portfolio and projects on BrethrenHQ.`;
+  const isIndexable = Boolean(profile.searchIndexable);
+  const name = profile.displayName || profile.slug;
+  const role = profile.roleTitle || 'Member';
+  const title = formatTitle(`${name}, ${role}`);
+  const description = formatDescription(
+    profile.bio,
+    `${name} is a ${role} in the BrethrenHQ collective.`,
+  );
+  const canonicalUrl = getCanonicalUrl(`/profile/${username}`);
+  const ogImageUrl = isIndexable ? `/api/og/profile/${username}` : '/api/og/default';
 
   return {
     title,
     description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: isIndexable
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
     openGraph: {
       title,
       description,
-      images: [{ url: `/api/og/profile/${username}`, width: 1200, height: 630 }],
+      url: canonicalUrl,
+      siteName: SITE_NAME,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: name,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [`/api/og/profile/${username}`],
+      images: [ogImageUrl],
     },
   };
 }
 
 export default async function ProfilePage({ params }: ProfilePageProps) {
   const { username } = await params;
+  if (username !== username.toLowerCase()) {
+    permanentRedirect(`/profile/${username.toLowerCase()}`);
+  }
   const viewer = await getViewer();
   const data = await getProfileBySlug(username, viewer);
 
@@ -57,8 +93,21 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 
   const { profile, user, projects, isOwner, isAdmin } = data;
 
+  const jsonLdData: object[] = [];
+  if (profile.isPublic && profile.searchIndexable) {
+    jsonLdData.push(
+      buildBreadcrumbsJsonLd([
+        { name: 'Home', url: '/' },
+        { name: 'Brothers', url: '/brothers' },
+        { name: profile.displayName || profile.slug, url: `/profile/${username}` },
+      ]),
+      buildProfileJsonLd(profile),
+    );
+  }
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-12">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-12">
+      {jsonLdData.length > 0 && <JsonLd data={jsonLdData} />}
       {/* Owner/Admin Bar */}
       {(isOwner || isAdmin) && (
         <div className="flex items-center justify-between p-3.5 rounded-[4px] border border-[var(--ember)]/30 bg-[var(--ember-subtle)] text-xs font-mono">
@@ -248,6 +297,6 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           </div>
         )}
       </section>
-    </div>
+    </main>
   );
 }
