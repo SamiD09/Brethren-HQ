@@ -68,7 +68,7 @@ describe('SEO Utilities & Metadata Formatting', () => {
 
 describe('Structured Data (JSON-LD) Schemas', () => {
   it('generates schema.org WebSite JSON-LD with sitelinks search action', () => {
-    const schema = buildWebsiteJsonLd() as any;
+    const schema = buildWebsiteJsonLd();
     expect(schema['@context']).toBe('https://schema.org');
     expect(schema['@type']).toBe('WebSite');
     expect(schema.name).toBe(SITE_NAME);
@@ -77,7 +77,7 @@ describe('Structured Data (JSON-LD) Schemas', () => {
   });
 
   it('generates schema.org Organization JSON-LD', () => {
-    const schema = buildOrganizationJsonLd() as any;
+    const schema = buildOrganizationJsonLd();
     expect(schema['@context']).toBe('https://schema.org');
     expect(schema['@type']).toBe('Organization');
     expect(schema.name).toBe(SITE_NAME);
@@ -100,7 +100,7 @@ describe('Structured Data (JSON-LD) Schemas', () => {
       skills: ['TypeScript', 'Go', 'PostgreSQL'],
     };
 
-    const schema = buildProfileJsonLd(profile) as any;
+    const schema = buildProfileJsonLd(profile);
     expect(schema['@context']).toBe('https://schema.org');
     expect(schema['@type']).toBe('ProfilePage');
     expect(schema.mainEntity['@type']).toBe('Person');
@@ -124,7 +124,7 @@ describe('Structured Data (JSON-LD) Schemas', () => {
       ownerName: 'Alex',
     };
 
-    const schema = buildProjectJsonLd(project) as any;
+    const schema = buildProjectJsonLd(project);
     expect(schema['@context']).toBe('https://schema.org');
     expect(schema['@type']).toBe('SoftwareSourceCode');
     expect(schema.name).toBe('Distributed Log Engine');
@@ -137,7 +137,7 @@ describe('Structured Data (JSON-LD) Schemas', () => {
       { name: 'Home', url: '/' },
       { name: 'Projects', url: '/projects' },
       { name: 'Log Engine', url: '/project/proj-001' },
-    ]) as any;
+    ]);
 
     expect(breadcrumbs['@context']).toBe('https://schema.org');
     expect(breadcrumbs['@type']).toBe('BreadcrumbList');
@@ -154,7 +154,7 @@ describe('Structured Data (JSON-LD) Schemas', () => {
 describe('Legacy 301/308 Redirect Configurations', () => {
   it('configures permanent redirects for all legacy Django and React routes', async () => {
     expect(typeof nextConfig.redirects).toBe('function');
-    const redirects = await (nextConfig.redirects as Function)();
+    const redirects = await nextConfig.redirects!();
 
     const requiredRedirects = [
       { source: '/api/profiles', dest: '/brothers' },
@@ -174,10 +174,10 @@ describe('Legacy 301/308 Redirect Configurations', () => {
 
     for (const req of requiredRedirects) {
       const match = redirects.find(
-        (r: any) => r.source === req.source && r.destination === req.dest,
+        (r) => r.source === req.source && r.destination === req.dest,
       );
       expect(match).toBeDefined();
-      expect(match.permanent).toBe(true);
+      expect(match?.permanent).toBe(true);
     }
   });
 });

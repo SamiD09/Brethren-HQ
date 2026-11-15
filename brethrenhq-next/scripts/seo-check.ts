@@ -28,6 +28,10 @@ interface Failure {
 const failures: Failure[] = [];
 let passedChecks = 0;
 
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 function reportPass(message: string) {
   passedChecks++;
   console.log(`  ✓ ${message}`);
@@ -82,8 +86,8 @@ async function verifyRobotsTxt() {
     } else {
       reportPass('robots.txt disallows /admin/ and /api/');
     }
-  } catch (err: any) {
-    reportFail(url, 'Robots Fetch', `Failed to fetch robots.txt: ${err.message}`);
+  } catch (err: unknown) {
+    reportFail(url, 'Robots Fetch', `Failed to fetch robots.txt: ${getErrorMessage(err)}`);
   }
 }
 
@@ -138,8 +142,8 @@ async function verifySitemapAndCrawl(): Promise<string[]> {
       }
     }
     reportPass('All standard indexable routes present in sitemap');
-  } catch (err: any) {
-    reportFail(url, 'Sitemap Fetch', `Failed to fetch sitemap: ${err.message}`);
+  } catch (err: unknown) {
+    reportFail(url, 'Sitemap Fetch', `Failed to fetch sitemap: ${getErrorMessage(err)}`);
   }
 
   return urlsToCrawl;
@@ -230,19 +234,19 @@ async function verifyPageSeo(targetUrl: string) {
     } else {
       for (const script of Array.from(jsonLdScripts) as Element[]) {
         try {
-          const parsed = JSON.parse(script.textContent || '');
-          const items = Array.isArray(parsed) ? parsed : [parsed];
+          const parsed: unknown = JSON.parse(script.textContent || '');
+          const items = (Array.isArray(parsed) ? parsed : [parsed]) as Array<Record<string, unknown>>;
           for (const item of items) {
             if (item['@context'] !== 'https://schema.org') {
-              reportFail(fetchUrl, 'JSON-LD Schema Context', `Expected @context "https://schema.org", got "${item['@context']}"`);
+              reportFail(fetchUrl, 'JSON-LD Schema Context', `Expected @context "https://schema.org", got "${String(item['@context'])}"`);
             }
             if (!item['@type']) {
               reportFail(fetchUrl, 'JSON-LD Schema Type', 'Missing @type in structured data');
             }
           }
-          reportPass(`Valid JSON-LD schema found: ${items.map((i: any) => i['@type']).join(', ')}`);
-        } catch (e: any) {
-          reportFail(fetchUrl, 'JSON-LD Parse', `Failed to parse JSON-LD: ${e.message}`);
+          reportPass(`Valid JSON-LD schema found: ${items.map((i) => String(i['@type'])).join(', ')}`);
+        } catch (e: unknown) {
+          reportFail(fetchUrl, 'JSON-LD Parse', `Failed to parse JSON-LD: ${getErrorMessage(e)}`);
         }
       }
     }
@@ -260,8 +264,8 @@ async function verifyPageSeo(targetUrl: string) {
     } else {
       reportPass(`All ${images.length} images have alt attributes`);
     }
-  } catch (err: any) {
-    reportFail(fetchUrl, 'Page Crawl', `Failed to crawl page: ${err.message}`);
+  } catch (err: unknown) {
+    reportFail(fetchUrl, 'Page Crawl', `Failed to crawl page: ${getErrorMessage(err)}`);
   }
 }
 
@@ -298,8 +302,8 @@ async function verifyNoindexRoutes() {
           reportPass(`Filter view canonicalizes cleanly to ${basePath}`);
         }
       }
-    } catch (err: any) {
-      reportFail(url, 'Noindex Check', `Error checking noindex route: ${err.message}`);
+    } catch (err: unknown) {
+      reportFail(url, 'Noindex Check', `Error checking noindex route: ${getErrorMessage(err)}`);
     }
   }
 }
@@ -337,8 +341,8 @@ async function verifyLegacyRedirects() {
           reportPass(`Redirect OK: ${c.from} -> ${location} (${res.status})`);
         }
       }
-    } catch (err: any) {
-      reportFail(url, 'Legacy Redirect Check', `Error checking redirect: ${err.message}`);
+    } catch (err: unknown) {
+      reportFail(url, 'Legacy Redirect Check', `Error checking redirect: ${getErrorMessage(err)}`);
     }
   }
 
@@ -352,8 +356,8 @@ async function verifyLegacyRedirects() {
     } else {
       reportPass(`Query parameter preserved on redirect: ${location}`);
     }
-  } catch (err: any) {
-    reportFail(queryRedirectUrl, 'Query Param Check', `Error checking query param redirect: ${err.message}`);
+  } catch (err: unknown) {
+    reportFail(queryRedirectUrl, 'Query Param Check', `Error checking query param redirect: ${getErrorMessage(err)}`);
   }
 }
 
@@ -383,8 +387,8 @@ async function verify404Response() {
     } else {
       reportPass('404 page provides clear recovery links (Home, Projects, Brothers)');
     }
-  } catch (err: any) {
-    reportFail(url, '404 Check', `Error checking 404 page: ${err.message}`);
+  } catch (err: unknown) {
+    reportFail(url, '404 Check', `Error checking 404 page: ${getErrorMessage(err)}`);
   }
 }
 
@@ -397,10 +401,10 @@ async function main() {
   // Connectivity check
   try {
     await fetchWithTimeout(BASE_URL);
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error(`\n[FATAL] Unable to connect to server at ${BASE_URL}.`);
     console.error(`Ensure your local server is running (e.g. 'pnpm dev' or 'pnpm start') before executing this check.`);
-    console.error(`Error details: ${err.message}`);
+    console.error(`Error details: ${getErrorMessage(err)}`);
     process.exit(1);
   }
 
@@ -434,7 +438,7 @@ async function main() {
   }
 }
 
-main().catch((err) => {
+main().catch((err: unknown) => {
   console.error('Fatal crawler error:', err);
   process.exit(1);
 });
